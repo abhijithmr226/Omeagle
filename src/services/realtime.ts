@@ -461,6 +461,9 @@ class RealtimeClient {
     this.requestLoungeList();
     return () => {
       this.loungeListeners.delete(cb);
+      if (this.loungeListeners.size === 0) {
+        this.send({ type: 'lounge:unsubscribe' });
+      }
     };
   }
 

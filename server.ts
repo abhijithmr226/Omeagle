@@ -179,6 +179,7 @@ interface ClientSession {
   chatWindowStart: number;
   chatCount: number;
   reportCount: number;
+  subscribedLounge: boolean;
 }
 
 interface Room {
@@ -401,20 +402,25 @@ function schedulePresenceBroadcast(): void {
   presenceBroadcastTimer = setTimeout(() => {
     presenceBroadcastTimer = null;
     const count = Math.max(clients.size, 1);
-    const { users, interestCounts } = buildLoungeSnapshot();
-    const countFrame = JSON.stringify({ type: 'presence:count', count, interestCounts });
-    const loungeFrame = JSON.stringify({ type: 'lounge:update', users, interestCounts });
+    const countFrame = JSON.stringify({ type: 'presence:count', count });
+
+    let loungeFrame: string | null = null;
     for (const client of clients.values()) {
-      if (client.ws.readyState === WebSocket.OPEN) {
-        try {
-          client.ws.send(countFrame);
+      if (client.ws.readyState !== WebSocket.OPEN) continue;
+      try {
+        client.ws.send(countFrame);
+        if (client.subscribedLounge) {
+          if (loungeFrame === null) {
+            const { users, interestCounts } = buildLoungeSnapshot();
+            loungeFrame = JSON.stringify({ type: 'lounge:update', users, interestCounts });
+          }
           client.ws.send(loungeFrame);
-        } catch {
-          // ignore
         }
+      } catch {
+        // ignore
       }
     }
-  }, 300);
+  }, 800);
 }
 
 function removeFromQueues(clientId: string): void {
@@ -580,8 +586,10 @@ function tryJoinQueue(client: ClientSession, mode: ChatMode, prefs: NormalizedPr
 
   let bestIdx = -1;
   let bestScore = -Infinity;
+  let scanned = 0;
+  const MAX_QUEUE_SCAN = 200;
 
-  for (let i = queue.length - 1; i >= 0; i--) {
+  for (let i = queue.length - 1; i >= 0 && scanned < MAX_QUEUE_SCAN; i--) {
     const candidateId = queue[i];
     const candidate = clients.get(candidateId);
     if (!candidate || candidate.ws.readyState !== WebSocket.OPEN || candidate.id === client.id) {
@@ -598,6 +606,7 @@ function tryJoinQueue(client: ClientSession, mode: ChatMode, prefs: NormalizedPr
       continue;
     }
 
+    scanned += 1;
     const score = matchScore(client, candidate);
     if (score >= bestScore) {
       bestScore = score;
@@ -796,6 +805,7 @@ async function startServer(): Promise<void> {
       chatWindowStart: now,
       chatCount: 0,
       reportCount: 0,
+      subscribedLounge: false,
     };
 
     clients.set(id, client);
@@ -854,12 +864,18 @@ async function startServer(): Promise<void> {
         }
 
         case 'lounge:list': {
+          client.subscribedLounge = true;
           const snapshot = buildLoungeSnapshot();
           sendJson(ws, {
             type: 'lounge:update',
             users: snapshot.users,
             interestCounts: snapshot.interestCounts,
           });
+          break;
+        }
+
+        case 'lounge:unsubscribe': {
+          client.subscribedLounge = false;
           break;
         }
 

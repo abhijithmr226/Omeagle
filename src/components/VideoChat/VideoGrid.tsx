@@ -22,6 +22,7 @@ import {
   MoreHorizontal,
   Wifi,
   WifiOff,
+  Volume2,
   type LucideIcon
 } from 'lucide-react';
 import type { ConnectionStatus, LiveReactionType, PartnerProfile } from '../../types/chat';
@@ -141,6 +142,7 @@ export const VideoGrid: React.FC<VideoGridProps> = React.memo(({
   const [callSeconds, setCallSeconds] = useState(0);
   const [showMatchReveal, setShowMatchReveal] = useState(false);
   const [safetyBlurSec, setSafetyBlurSec] = useState(0);
+  const [audioAutoplayBlocked, setAudioAutoplayBlocked] = useState(false);
   const prevConnectedRef = useRef(false);
 
   const isConnected = connectionStatus === 'connected';
@@ -206,30 +208,72 @@ export const VideoGrid: React.FC<VideoGridProps> = React.memo(({
     };
   }, [mobileMoreOpen, reactionsOpen]);
 
-  // Attach remote stream safely (handles iOS/Safari autoplay policy & track arrival timing)
+  // Attach remote stream safely with audio always ON (handles iOS/Safari autoplay policy)
   useEffect(() => {
     const el = remoteVideoRef.current;
     if (!el) return;
+    el.setAttribute('playsinline', '');
+    el.setAttribute('webkit-playsinline', '');
     if (el.srcObject !== remoteStream) {
       el.srcObject = remoteStream;
     }
-    if (!remoteStream) return;
-    const tryPlay = () => {
-      el.play().catch(() => {});
+    if (!remoteStream) {
+      setAudioAutoplayBlocked(false);
+      return;
+    }
+
+    const tryPlayWithSound = () => {
+      el.muted = false;
+      el.volume = 1;
+      const playPromise = el.play();
+      if (playPromise && typeof playPromise.then === 'function') {
+        playPromise
+          .then(() => setAudioAutoplayBlocked(false))
+          .catch(() => {
+            // Browser blocked unmuted autoplay: keep video live and prompt tap to enable sound
+            el.muted = true;
+            setAudioAutoplayBlocked(true);
+            el.play().catch(() => {});
+          });
+      }
     };
-    tryPlay();
-    el.addEventListener('loadedmetadata', tryPlay);
-    el.addEventListener('canplay', tryPlay);
+
+    tryPlayWithSound();
+    el.addEventListener('loadedmetadata', tryPlayWithSound);
+    el.addEventListener('canplay', tryPlayWithSound);
     return () => {
-      el.removeEventListener('loadedmetadata', tryPlay);
-      el.removeEventListener('canplay', tryPlay);
+      el.removeEventListener('loadedmetadata', tryPlayWithSound);
+      el.removeEventListener('canplay', tryPlayWithSound);
     };
   }, [remoteStream, isConnected]);
 
-  // Attach local stream safely
+  // Auto-unlock remote audio on next user gesture if browser blocked initial unmuted autoplay
+  useEffect(() => {
+    if (!audioAutoplayBlocked || !remoteStream) return;
+    const unlockRemoteAudio = () => {
+      const el = remoteVideoRef.current;
+      if (!el) return;
+      el.muted = false;
+      el.volume = 1;
+      el.play()
+        .then(() => setAudioAutoplayBlocked(false))
+        .catch(() => {});
+    };
+    window.addEventListener('pointerdown', unlockRemoteAudio, { passive: true, once: true });
+    window.addEventListener('keydown', unlockRemoteAudio, { passive: true, once: true });
+    return () => {
+      window.removeEventListener('pointerdown', unlockRemoteAudio);
+      window.removeEventListener('keydown', unlockRemoteAudio);
+    };
+  }, [audioAutoplayBlocked, remoteStream]);
+
+  // Attach local stream safely (always muted locally to prevent mic echo)
   useEffect(() => {
     const el = localVideoRef.current;
     if (!el) return;
+    el.muted = true;
+    el.setAttribute('playsinline', '');
+    el.setAttribute('webkit-playsinline', '');
     if (el.srcObject !== localStream) {
       el.srcObject = localStream;
     }
@@ -391,6 +435,25 @@ export const VideoGrid: React.FC<VideoGridProps> = React.memo(({
             <WifiOff size={15} />
             <span>Reconnecting video...</span>
           </div>
+        )}
+
+        {audioAutoplayBlocked && isConnected && remoteStream && (
+          <button
+            type="button"
+            className="ow-unmute-prompt"
+            onClick={(e) => {
+              e.stopPropagation();
+              const el = remoteVideoRef.current;
+              if (!el) return;
+              el.muted = false;
+              el.volume = 1;
+              el.play().then(() => setAudioAutoplayBlocked(false)).catch(() => {});
+            }}
+            aria-label="Enable call sound"
+          >
+            <Volume2 size={16} />
+            <span>Tap for sound</span>
+          </button>
         )}
 
         {incomingReaction && isConnected && (() => {
@@ -657,7 +720,10 @@ export const VideoGrid: React.FC<VideoGridProps> = React.memo(({
           </div>
         )}
 
-        <span className="ow-stage-watermark" aria-hidden="true">Omeagle</span>
+        <span className="ow-stage-watermark" aria-hidden="true">
+          <img src="/omeagle-mark.svg" alt="" className="ow-watermark-mark" width="14" height="14" />
+          <span>Omeagle</span>
+        </span>
       </div>
 
       {/* Local / Your Camera Feed (PiP corner on mobile, balanced stacked card on desktop) */}

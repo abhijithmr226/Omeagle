@@ -543,7 +543,7 @@ export const App: React.FC = () => {
             } catch (err) {
               console.error('[app] WebRTC initiator error:', err);
             }
-          }, 300);
+          }, 80);
         } else {
           // Text mode or non-initiator: channel is ready, mark connected
           // (Non-initiator in video mode gets 'connected' from WebRTC onConnectionStateChange)
@@ -648,39 +648,43 @@ export const App: React.FC = () => {
   }, [webrtc, media, chat, cleanupCallChannel, finalizeHistoryDuration, clearPendingTimers, resetMiniGame]);
 
   const handleNext = useCallback(async () => {
+    startRunIdRef.current += 1;
     clearPendingTimers();
     finalizeHistoryDuration();
     if (soundEnabledRef.current) {
       playSwipeSwoosh();
     }
     triggerHaptic('light');
-    await leaveQueue();
-    await cleanupCallChannel();
+
     const callId = roomIdRef.current;
-    if (callId) {
-      await cleanupAfterSkip(callId);
-    }
     roomIdRef.current = null;
+    if (callChannelRef.current) {
+      try { void callChannelRef.current.sendDisconnect(); } catch {}
+      callChannelRef.current.cleanup();
+      callChannelRef.current = null;
+    }
+    void leaveQueue();
+    if (callId) {
+      void cleanupAfterSkip(callId);
+    }
+
     webrtc.cleanup();
     setRemoteStream(null);
     setPartnerProfile(null);
     setConnectionQuality(null);
     resetMiniGame();
-    setConnectionStatus('idle');
 
     trackSkipNext(currentModeRef.current);
 
-    // Re-start in the same mode after a short delay (cancelled if user stops or leaves)
+    // Switch instantly without flashing the idle globe screen or waiting 250ms
     const targetMode = currentModeRef.current;
     if (targetMode === 'video' || targetMode === 'text') {
-      nextTimerRef.current = setTimeout(() => {
-        nextTimerRef.current = null;
-        if (currentModeRef.current === targetMode) {
-          startChatRef.current?.(targetMode);
-        }
-      }, 250);
+      setConnectionStatus('searching');
+      void startChatRef.current?.(targetMode);
+    } else {
+      setConnectionStatus('idle');
     }
-  }, [webrtc, cleanupCallChannel, finalizeHistoryDuration, clearPendingTimers, resetMiniGame]);
+  }, [webrtc, finalizeHistoryDuration, clearPendingTimers, resetMiniGame]);
 
   const handleFlipCamera = useCallback(() => {
     media.flipCamera((newTrack) => {

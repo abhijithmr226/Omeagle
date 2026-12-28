@@ -143,13 +143,21 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   const [frameQualityMap, setFrameQualityMap] = useState<Record<string, number>>({});
   const [failedFrames, setFailedFrames] = useState<Record<string, boolean>>({});
 
-  // Smoothly crossfade between random frames with zero YouTube player UI
+  // Preload all frames eagerly and skip any failed clip so transitions never lag or flash blank
   useEffect(() => {
+    const validIndices = HERO_VIDEO_IDS
+      .map((id, idx) => (failedFrames[id] ? -1 : idx))
+      .filter((idx) => idx !== -1);
+    if (validIndices.length <= 1) return;
     const id = window.setInterval(() => {
-      setVideoIdx((prev) => pickDifferentRandomIndex(prev, HERO_VIDEO_IDS.length));
-    }, 5200);
+      setVideoIdx((prev) => {
+        const pos = validIndices.indexOf(prev);
+        const nextPos = pickDifferentRandomIndex(pos, validIndices.length);
+        return validIndices[nextPos];
+      });
+    }, 4800);
     return () => window.clearInterval(id);
-  }, []);
+  }, [failedFrames]);
 
   const handleFrameError = (videoId: string) => {
     const candidates = HERO_FRAME_CANDIDATES(videoId);
@@ -399,7 +407,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                         key={videoId}
                         src={src}
                         alt=""
-                        loading={idx === 0 ? 'eager' : 'lazy'}
+                        loading="eager"
                         decoding="async"
                         referrerPolicy="no-referrer"
                         onError={() => handleFrameError(videoId)}
@@ -1000,7 +1008,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           object-position: center;
           opacity: 0;
           transform: scale(1.14);
-          transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+          transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+          will-change: opacity, transform;
           pointer-events: none;
           user-select: none;
         }
