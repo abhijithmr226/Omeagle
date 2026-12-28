@@ -106,7 +106,7 @@
     108deg,
     transparent 30%,
     rgba(255, 255, 255, 0.14) 48%,
-    rgba(96, 165, 250, 0.22) 52%,
+    rgba(251, 146, 60, 0.24) 52%,
     transparent 68%
   );
   transform: translateX(-110%);
@@ -269,23 +269,42 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
+.mr-fallback-actions {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.45rem;
+}
+
 .mr-filter-btn {
   position: relative;
   z-index: 2;
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.35rem;
   min-height: 36px;
-  padding: 0.4rem 0.9rem;
+  padding: 0.38rem 0.85rem;
   border-radius: var(--radius-md);
   background: var(--brand-blue);
   color: #FFFFFF;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 700;
+}
+
+.mr-filter-btn.is-secondary {
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: #F8FAFC;
 }
 
 .mr-filter-btn:hover {
   background: var(--brand-blue-hover);
+}
+
+.mr-filter-btn.is-secondary:hover {
+  background: rgba(30, 41, 59, 0.92);
 }
 
 /* ── Confirmed Match Lock-On Reveal ─────────────────────────────────── */
@@ -330,7 +349,7 @@
 }
 
 .mr-lock-ring.is-delayed {
-  border-color: rgba(96, 165, 250, 0.8);
+  border-color: rgba(251, 146, 60, 0.85);
   animation-delay: 0.12s;
 }
 
@@ -364,13 +383,13 @@
 }
 
 .mr-spark:nth-child(3n) {
-  background: #FBBF24;
+  background: #FB923C;
   width: 8px;
   height: 8px;
 }
 
 .mr-spark:nth-child(4n) {
-  background: #F472B6;
+  background: #EA580C;
 }
 
 @keyframes mr-spark-fly {

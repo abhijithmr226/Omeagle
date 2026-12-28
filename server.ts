@@ -128,6 +128,8 @@ const ALLOWED_MODES = new Set(['video', 'text']);
 const ALLOWED_GENDERS = new Set(['', 'male', 'female', 'other']);
 const ALLOWED_REPORT_REASONS = new Set(['nsfw', 'harassment', 'spam', 'underage', 'other']);
 const ALLOWED_REACTIONS = new Set(['heart', 'wave', 'laugh', 'clap', 'fire', 'sparkles']);
+const ALLOWED_GAMES = new Set(['rps', 'ttt', 'wyr']);
+const ALLOWED_GAME_ACTIONS = new Set(['invite', 'accept', 'move', 'reset', 'close']);
 const ALLOWED_AVATAR_COLORS = new Set([
   '#2563EB', '#7C3AED', '#059669', '#DC2626', '#EA580C', '#0891B2', '#DB2777', '#4F46E5',
 ]);
@@ -970,6 +972,32 @@ async function startServer(): Promise<void> {
             : null;
           if (!reaction) return;
           relayToPartner(client, { type: 'room:reaction', reaction });
+          break;
+        }
+
+        case 'room:game': {
+          const rawEvent = msg.event;
+          if (!rawEvent || typeof rawEvent !== 'object') return;
+          const ev = rawEvent as Record<string, unknown>;
+          const game = typeof ev.game === 'string' && ALLOWED_GAMES.has(ev.game) ? ev.game : null;
+          const action = typeof ev.action === 'string' && ALLOWED_GAME_ACTIONS.has(ev.action) ? ev.action : null;
+          if (!game || !action) return;
+          const value =
+            typeof ev.value === 'string'
+              ? ev.value.slice(0, 24)
+              : typeof ev.value === 'number' && Number.isFinite(ev.value)
+              ? ev.value
+              : undefined;
+          const round = typeof ev.round === 'number' && Number.isFinite(ev.round) ? Math.floor(ev.round) : undefined;
+          relayToPartner(client, {
+            type: 'room:game',
+            event: {
+              game,
+              action,
+              ...(value !== undefined ? { value } : {}),
+              ...(round !== undefined ? { round } : {}),
+            },
+          });
           break;
         }
 

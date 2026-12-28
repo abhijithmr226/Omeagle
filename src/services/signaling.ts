@@ -1,6 +1,6 @@
 import { realtime } from './realtime';
 import { getCurrentUserId } from '../lib/auth';
-import type { LiveReactionType, PartnerProfile } from '../types/chat';
+import type { LiveReactionType, MiniGameEvent, PartnerProfile } from '../types/chat';
 
 export interface CallChannelCallbacks {
   onOffer: (offer: RTCSessionDescriptionInit, senderId: string) => void;
@@ -12,6 +12,7 @@ export interface CallChannelCallbacks {
   onReceiveMessage: (text: string) => void;
   onChannelStatus?: (status: string) => void;
   onReaction?: (reaction: LiveReactionType) => void;
+  onGameEvent?: (event: MiniGameEvent) => void;
   onFriendRequest?: (profile: PartnerProfile) => void;
   onFriendAccepted?: (profile: PartnerProfile) => void;
 }
@@ -25,6 +26,7 @@ export interface CallChannel {
   sendStopTyping: () => Promise<void>;
   sendMessage: (text: string) => Promise<void>;
   sendReaction: (reaction: LiveReactionType) => void;
+  sendGameEvent: (event: MiniGameEvent) => void;
   sendFriendRequest: () => void;
   acceptFriendRequest: () => void;
   cleanup: () => void;
@@ -69,6 +71,7 @@ export function createCallChannel(callId: string, callbacks: CallChannelCallback
       callbacks.onReceiveMessage(text);
     },
     onReaction: callbacks.onReaction,
+    onGameEvent: callbacks.onGameEvent,
     onFriendRequest: callbacks.onFriendRequest,
     onFriendAccepted: callbacks.onFriendAccepted,
   });
@@ -101,6 +104,9 @@ export function createCallChannel(callId: string, callbacks: CallChannelCallback
     },
     sendReaction: (reaction: LiveReactionType) => {
       realtime.sendReaction(reaction);
+    },
+    sendGameEvent: (event: MiniGameEvent) => {
+      realtime.sendGameEvent(event);
     },
     sendFriendRequest: () => {
       realtime.sendFriendRequest();

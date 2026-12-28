@@ -20,9 +20,12 @@ import {
   Flame,
   Sparkles,
   MoreHorizontal,
+  Wifi,
+  WifiOff,
   type LucideIcon
 } from 'lucide-react';
 import type { ConnectionStatus, LiveReactionType, PartnerProfile } from '../../types/chat';
+import type { ConnectionQuality } from '../../services/webrtc';
 import { MatchRoulette } from './MatchRoulette';
 import { SpinningGlobe } from './SpinningGlobe';
 import './VideoGrid.css';
@@ -51,7 +54,29 @@ export interface VideoGridProps {
   onSendReaction?: (reaction: LiveReactionType) => void;
   incomingReaction?: { id: number; type: LiveReactionType } | null;
   adultRoom?: boolean;
+  connectionQuality?: ConnectionQuality | null;
+  onBrowseLounge?: () => void;
 }
+
+const REACTION_PARTICLES = [
+  { left: '12%', delay: '0ms', scale: 0.9, drift: '-14px' },
+  { left: '24%', delay: '90ms', scale: 1.15, drift: '18px' },
+  { left: '36%', delay: '40ms', scale: 0.85, drift: '-10px' },
+  { left: '50%', delay: '140ms', scale: 1.35, drift: '8px' },
+  { left: '62%', delay: '60ms', scale: 1.0, drift: '-16px' },
+  { left: '74%', delay: '120ms', scale: 1.2, drift: '14px' },
+  { left: '84%', delay: '20ms', scale: 0.95, drift: '-12px' },
+  { left: '44%', delay: '180ms', scale: 1.1, drift: '20px' },
+];
+
+const REACTION_COLORS: Record<LiveReactionType, string> = {
+  heart: '#F43F5E',
+  fire: '#F97316',
+  wave: '#38BDF8',
+  laugh: '#FBBF24',
+  clap: '#34D399',
+  sparkles: '#A78BFA',
+};
 
 const REACTION_ITEMS: Array<{ type: LiveReactionType; label: string; icon: LucideIcon }> = [
   { type: 'heart', label: 'Send heart', icon: Heart },
@@ -97,7 +122,9 @@ export const VideoGrid: React.FC<VideoGridProps> = React.memo(({
   isFriend = false,
   onSendReaction,
   incomingReaction,
-  adultRoom = false
+  adultRoom = false,
+  connectionQuality = null,
+  onBrowseLounge
 }) => {
   const remoteVideoRef = useRef<HTMLVideoElement>(null);
   const localVideoRef = useRef<HTMLVideoElement>(null);
@@ -113,6 +140,7 @@ export const VideoGrid: React.FC<VideoGridProps> = React.memo(({
   const [reactionsOpen, setReactionsOpen] = useState(false);
   const [callSeconds, setCallSeconds] = useState(0);
   const [showMatchReveal, setShowMatchReveal] = useState(false);
+  const [safetyBlurSec, setSafetyBlurSec] = useState(0);
   const prevConnectedRef = useRef(false);
 
   const isConnected = connectionStatus === 'connected';
@@ -120,19 +148,30 @@ export const VideoGrid: React.FC<VideoGridProps> = React.memo(({
   const isDisconnected = connectionStatus === 'disconnected' || connectionStatus === 'timed-out';
   const canPiP = typeof document !== 'undefined' && 'pictureInPictureEnabled' in document && document.pictureInPictureEnabled;
 
-  // Trigger brief celebratory country lock-on reveal when match connects
+  // Trigger brief celebratory country lock-on reveal + optional 3s safety blur when match connects
   useEffect(() => {
     if (isConnected && !prevConnectedRef.current) {
       setShowMatchReveal(true);
       const timer = window.setTimeout(() => setShowMatchReveal(false), 1750);
       prevConnectedRef.current = true;
+      if (!isBlurred) {
+        setSafetyBlurSec(3);
+      }
       return () => window.clearTimeout(timer);
     }
     if (!isConnected) {
       setShowMatchReveal(false);
+      setSafetyBlurSec(0);
       prevConnectedRef.current = false;
     }
-  }, [isConnected]);
+  }, [isConnected, isBlurred]);
+
+  // Auto-reveal safety shield after 3 seconds
+  useEffect(() => {
+    if (safetyBlurSec <= 0) return;
+    const t = window.setTimeout(() => setSafetyBlurSec(s => Math.max(0, s - 1)), 1000);
+    return () => window.clearTimeout(t);
+  }, [safetyBlurSec]);
 
   // Live Chamet-style call timer while connected & reset mobile popovers/swap on disconnect
   useEffect(() => {
@@ -291,23 +330,48 @@ export const VideoGrid: React.FC<VideoGridProps> = React.memo(({
           ref={remoteVideoRef}
           autoPlay
           playsInline
-          className={`ow-video-el ${remoteStream && isConnected ? 'is-visible' : ''} ${isBlurred && isConnected ? 'is-blurred' : ''}`}
+          className={`ow-video-el ${remoteStream && isConnected ? 'is-visible' : ''} ${(isBlurred || safetyBlurSec > 0) && isConnected ? 'is-blurred' : ''}`}
           aria-label="Stranger video feed"
         />
 
-        {isBlurred && isConnected && remoteStream && onToggleBlur && (
+        {isConnected && remoteStream && (isBlurred || safetyBlurSec > 0) && (
           <div className="ow-blur-shield">
             <EyeOff size={28} />
-            <p className="ow-state-title">MatchBlur is active</p>
-            <p className="ow-state-sub">Tap below when you are comfortable revealing video</p>
+            <p className="ow-state-title">
+              {isBlurred ? 'MatchBlur is active' : `Safety preview · revealing in ${safetyBlurSec}s`}
+            </p>
+            <p className="ow-state-sub">
+              {isBlurred
+                ? 'Tap below when you are comfortable revealing video'
+                : 'Auto-blur protects the first 3 seconds of every new match'}
+            </p>
+            {safetyBlurSec > 0 && !isBlurred && (
+              <div className="ow-safety-progress" aria-hidden="true">
+                <span key={safetyBlurSec} className="ow-safety-progress-fill" />
+              </div>
+            )}
             <button
               type="button"
               className="ow-state-action"
-              onClick={(e) => { e.stopPropagation(); onToggleBlur(); }}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (safetyBlurSec > 0 && !isBlurred) {
+                  setSafetyBlurSec(0);
+                } else {
+                  onToggleBlur?.();
+                }
+              }}
             >
               <Eye size={15} />
-              <span>Reveal Video</span>
+              <span>{isBlurred ? 'Reveal Video' : 'Reveal Now'}</span>
             </button>
+          </div>
+        )}
+
+        {connectionQuality === 'reconnecting' && isConnected && (
+          <div className="ow-reconnect-banner" role="status" aria-live="polite">
+            <WifiOff size={15} />
+            <span>Reconnecting video...</span>
           </div>
         )}
 
@@ -315,9 +379,25 @@ export const VideoGrid: React.FC<VideoGridProps> = React.memo(({
           const match = REACTION_ITEMS.find(r => r.type === incomingReaction.type);
           if (!match) return null;
           const Icon = match.icon;
+          const color = REACTION_COLORS[incomingReaction.type];
           return (
-            <div key={incomingReaction.id} className="ow-floating-reaction" aria-hidden="true">
-              <Icon size={28} />
+            <div key={incomingReaction.id} className="ow-reaction-burst-stage" aria-hidden="true">
+              <span className="ow-reaction-flash" style={{ '--rx-color': color } as React.CSSProperties} />
+              {REACTION_PARTICLES.map((p, idx) => (
+                <span
+                  key={idx}
+                  className="ow-reaction-particle"
+                  style={{
+                    left: p.left,
+                    animationDelay: p.delay,
+                    '--rx-color': color,
+                    '--rx-scale': String(p.scale),
+                    '--rx-drift': p.drift,
+                  } as React.CSSProperties}
+                >
+                  <Icon size={24} fill="currentColor" fillOpacity={0.28} />
+                </span>
+              ))}
             </div>
           );
         })()}
@@ -357,6 +437,8 @@ export const VideoGrid: React.FC<VideoGridProps> = React.memo(({
                 phase={connectionStatus === 'connecting' ? 'connecting' : 'searching'}
                 searchStep={searchStep}
                 onOpenPrefs={onOpenPrefs}
+                onBrowseLounge={onBrowseLounge}
+                onSwitchToText={onSwitchToText}
               />
             ) : isDisconnected ? (
               <>
@@ -401,6 +483,15 @@ export const VideoGrid: React.FC<VideoGridProps> = React.memo(({
             {isConnected && (
               <span className="ow-call-timer tabular-nums" aria-label="Call duration">
                 {formatDuration(callSeconds)}
+              </span>
+            )}
+            {isConnected && (connectionQuality === 'fair' || connectionQuality === 'poor') && (
+              <span
+                className={`ow-quality-chip is-${connectionQuality}`}
+                title={connectionQuality === 'poor' ? 'Weak connection' : 'Fair connection'}
+                aria-label={connectionQuality === 'poor' ? 'Weak connection' : 'Fair connection'}
+              >
+                <Wifi size={12} />
               </span>
             )}
             {adultRoom && isConnected && (

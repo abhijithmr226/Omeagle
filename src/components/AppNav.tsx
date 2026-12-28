@@ -176,8 +176,20 @@ export const AppNav: React.FC<AppNavProps> = ({
         }
 
         .ow-rail-btn.is-active {
+          position: relative;
           background: var(--brand-blue-light);
           color: var(--brand-blue);
+        }
+
+        .ow-rail-btn.is-active::before {
+          content: '';
+          position: absolute;
+          left: -0.45rem;
+          top: 10px;
+          bottom: 10px;
+          width: 3px;
+          border-radius: 0 3px 3px 0;
+          background: var(--brand-duo-gradient);
         }
 
         .ow-rail-icon-wrap {
@@ -193,7 +205,7 @@ export const AppNav: React.FC<AppNavProps> = ({
           height: 17px;
           padding: 0 4px;
           border-radius: 999px;
-          background: var(--brand-blue);
+          background: var(--brand-orange);
           color: #FFFFFF;
           font-size: 0.65rem;
           font-weight: 800;
@@ -267,6 +279,18 @@ export const AppNav: React.FC<AppNavProps> = ({
 
           .ow-bottom-tab.is-active {
             color: var(--brand-blue);
+            position: relative;
+          }
+
+          .ow-bottom-tab.is-active::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 24%;
+            right: 24%;
+            height: 2.5px;
+            border-radius: 0 0 3px 3px;
+            background: var(--brand-duo-gradient);
           }
         }
       `}</style>

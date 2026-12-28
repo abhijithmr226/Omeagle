@@ -85,3 +85,13 @@ export interface IncomingInvite {
 }
 
 export type LiveReactionType = 'heart' | 'wave' | 'laugh' | 'clap' | 'fire' | 'sparkles';
+
+export type MiniGameType = 'rps' | 'ttt' | 'wyr';
+export type MiniGameAction = 'invite' | 'accept' | 'move' | 'reset' | 'close';
+
+export interface MiniGameEvent {
+  game: MiniGameType;
+  action: MiniGameAction;
+  value?: string | number;
+  round?: number;
+}

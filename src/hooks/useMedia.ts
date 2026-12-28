@@ -77,24 +77,32 @@ export function useMedia() {
     if (!currentTrack || !stream) return;
 
     const newFacing = facingMode === 'user' ? 'environment' : 'user';
+    let newStream: MediaStream;
     try {
-      const newStream = await navigator.mediaDevices.getUserMedia({
+      newStream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: newFacing, width: { ideal: 1280 }, height: { ideal: 720 } },
         audio: false,
       });
-      const newVideoTrack = newStream.getVideoTracks()[0];
-      stream.removeTrack(currentTrack);
-      currentTrack.stop();
-      stream.addTrack(newVideoTrack);
-
-      // Notify caller so the RTP sender can replaceTrack immediately
-      onNewTrack?.(newVideoTrack);
-      setFacingMode(newFacing);
-      // Trigger a re-render with the same stream object (tracks changed in-place)
-      setLocalStream(s => s);
-    } catch (err) {
-      console.error('[media] flipCamera error:', err);
+    } catch {
+      try {
+        newStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: newFacing },
+          audio: false,
+        });
+      } catch (err) {
+        console.error('[media] flipCamera error:', err);
+        return;
+      }
     }
+    const newVideoTrack = newStream.getVideoTracks()[0];
+    if (!newVideoTrack) return;
+    newVideoTrack.enabled = currentTrack.enabled;
+    stream.removeTrack(currentTrack);
+    currentTrack.stop();
+    stream.addTrack(newVideoTrack);
+
+    onNewTrack?.(newVideoTrack);
+    setFacingMode(newFacing);
   }, [facingMode]);
 
   const loadDevices = useCallback(async () => {

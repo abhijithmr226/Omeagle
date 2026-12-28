@@ -4,11 +4,13 @@ import {
   Sparkles,
   Download,
   SlidersHorizontal,
-  Send
+  Send,
+  Gamepad2
 } from 'lucide-react';
-import type { ChatMessage, ConnectionStatus, PartnerProfile } from '../../types/chat';
+import type { ChatMessage, ConnectionStatus, MiniGameEvent, MiniGameType, PartnerProfile } from '../../types/chat';
 import { trackSendMessage } from '../../services/gtm';
 import { MatchRoulette } from '../VideoChat/MatchRoulette';
+import { MiniGameCard, type MiniGameState } from './MiniGameCard';
 import './ChatBox.css';
 
 function getFlag(code: string): string {
@@ -41,6 +43,16 @@ interface ChatBoxProps {
   onOpenAI?: () => void;
   onReportStranger?: () => void;
   disableGlobalEsc?: boolean;
+  searchStep?: number;
+  onBrowseLounge?: () => void;
+  miniGameState?: MiniGameState;
+  miniGamePickerOpen?: boolean;
+  onToggleMiniGamePicker?: () => void;
+  onStartMiniGame?: (game: MiniGameType) => void;
+  onAcceptMiniGame?: (game: MiniGameType) => void;
+  onMiniGameEvent?: (event: MiniGameEvent) => void;
+  onMiniGameLocalMove?: (event: MiniGameEvent) => void;
+  onCloseMiniGame?: () => void;
 }
 
 const MAX_MSG = 2000;
@@ -60,7 +72,17 @@ export const ChatBox: React.FC<ChatBoxProps> = ({
   onOpenPreferences,
   onOpenAI,
   onReportStranger,
-  disableGlobalEsc = false
+  disableGlobalEsc = false,
+  searchStep = 0,
+  onBrowseLounge,
+  miniGameState,
+  miniGamePickerOpen = false,
+  onToggleMiniGamePicker,
+  onStartMiniGame,
+  onAcceptMiniGame,
+  onMiniGameEvent,
+  onMiniGameLocalMove,
+  onCloseMiniGame
 }) => {
   const [inputText, setInputText] = useState('');
   const [stopState, setStopState] = useState<'stop' | 'really' | 'new'>('new');
@@ -95,7 +117,7 @@ export const ChatBox: React.FC<ChatBoxProps> = ({
     if (shouldForce || isNearBottomRef.current) {
       el.scrollTop = el.scrollHeight;
     }
-  }, [messages, isStrangerTyping]);
+  }, [messages, isStrangerTyping, miniGamePickerOpen, miniGameState?.activeGame, miniGameState?.incomingInvite]);
 
   // Global Escape key shortcut (ignored when a modal is open)
   useEffect(() => {
@@ -224,6 +246,18 @@ export const ChatBox: React.FC<ChatBoxProps> = ({
           </div>
 
           <div className="ow-chat-top-actions">
+            {isConnected && onToggleMiniGamePicker && (
+              <button
+                type="button"
+                className={`ow-chat-tool-btn ${miniGamePickerOpen || miniGameState?.activeGame || miniGameState?.incomingInvite ? 'is-active' : ''}`}
+                onClick={onToggleMiniGamePicker}
+                title="Play a live mini-game"
+                aria-label="Play a live mini-game"
+                aria-pressed={Boolean(miniGamePickerOpen || miniGameState?.activeGame)}
+              >
+                <Gamepad2 size={15} />
+              </button>
+            )}
             {onOpenAI && (
               <button
                 type="button"
@@ -297,6 +331,9 @@ export const ChatBox: React.FC<ChatBoxProps> = ({
           mode === 'text' ? (
             <MatchRoulette
               phase={connectionStatus === 'connecting' ? 'connecting' : 'searching'}
+              searchStep={searchStep}
+              onOpenPrefs={onOpenPreferences}
+              onBrowseLounge={onBrowseLounge}
               compact
             />
           ) : (
@@ -362,6 +399,20 @@ export const ChatBox: React.FC<ChatBoxProps> = ({
               )}
             </div>
           </div>
+        )}
+
+        {isConnected && miniGameState && (miniGamePickerOpen || miniGameState.activeGame || miniGameState.incomingInvite) &&
+          onToggleMiniGamePicker && onStartMiniGame && onAcceptMiniGame && onMiniGameEvent && onMiniGameLocalMove && onCloseMiniGame && (
+          <MiniGameCard
+            state={miniGameState}
+            pickerOpen={miniGamePickerOpen}
+            onTogglePicker={onToggleMiniGamePicker}
+            onStartGame={onStartMiniGame}
+            onAcceptInvite={onAcceptMiniGame}
+            onSendEvent={onMiniGameEvent}
+            onLocalMove={onMiniGameLocalMove}
+            onClose={onCloseMiniGame}
+          />
         )}
 
       </div>

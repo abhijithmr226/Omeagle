@@ -77,6 +77,11 @@
   color: var(--brand-blue);
 }
 
+.ow-chat-tool-btn.is-active {
+  background: var(--brand-blue-light);
+  color: var(--brand-blue);
+}
+
 .ow-chat-tool-btn.is-danger:hover {
   color: var(--status-red);
 }

@@ -17,12 +17,16 @@
   --omegle-blue-gradient: linear-gradient(180deg, #3B82F6 0%, #2563EB 100%);
   --omegle-blue-gradient-hover: linear-gradient(180deg, #2563EB 0%, #1D4ED8 100%);
   
-  /* Semantic Brand Variables */
+  /* Semantic Brand Variables (derived from Omeagle logo mark) */
   --brand-blue: #2563EB;
   --brand-blue-hover: #1D4ED8;
   --brand-blue-light: #EFF6FF;
   --brand-orange: #EA580C;
+  --brand-orange-hover: #C2410C;
   --brand-orange-light: #FFF7ED;
+  --brand-orange-border: #FDBA74;
+  --brand-orange-gradient: linear-gradient(180deg, #FB923C 0%, #EA580C 100%);
+  --brand-duo-gradient: linear-gradient(135deg, #2563EB 0%, #EA580C 100%);
   --brand-gradient: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%);
   
   /* Accent & Status Tokens (used by Modals, MatchingPanel, Chat, Tables) */
@@ -32,10 +36,10 @@
   --status-red-light: #FEF2F2;
   --status-amber: #D97706;
   --premium-accent: #2563EB;
-  --premium-gradient: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%);
+  --premium-gradient: linear-gradient(135deg, #2563EB 0%, #EA580C 100%);
   
-  /* Transcript Colors */
-  --stranger-red: #DC2626;
+  /* Transcript Colors — echoing the two interlocking logo rings */
+  --stranger-red: #EA580C;
   --you-blue: #2563EB;
   
   /* Monitored Banner */
@@ -84,7 +88,11 @@
   --brand-blue-hover: #93C5FD;
   --brand-blue-light: rgba(59, 130, 246, 0.16);
   --brand-orange: #FB923C;
+  --brand-orange-hover: #FDBA74;
   --brand-orange-light: rgba(249, 115, 22, 0.16);
+  --brand-orange-border: rgba(251, 146, 60, 0.36);
+  --brand-orange-gradient: linear-gradient(180deg, #FB923C 0%, #EA580C 100%);
+  --brand-duo-gradient: linear-gradient(135deg, #3B82F6 0%, #FB923C 100%);
   
   --status-green: #22C55E;
   --status-green-light: rgba(34, 197, 94, 0.14);
@@ -92,9 +100,9 @@
   --status-red-light: rgba(248, 113, 113, 0.14);
   --status-amber: #FBBF24;
   --premium-accent: #60A5FA;
-  --premium-gradient: linear-gradient(135deg, #3B82F6 0%, #2563EB 100%);
+  --premium-gradient: linear-gradient(135deg, #3B82F6 0%, #EA580C 100%);
   
-  --stranger-red: #F87171;
+  --stranger-red: #FB923C;
   --you-blue: #60A5FA;
   
   --monitored-bg: rgba(59, 130, 246, 0.14);

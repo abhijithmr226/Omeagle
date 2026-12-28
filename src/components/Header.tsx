@@ -94,7 +94,10 @@ export const Header: React.FC<HeaderProps> = ({
             title="Omeagle — Talk to strangers"
           >
             <BrandMark size={30} className="ow-logo-mark" />
-            <span className="ow-logo-text">Omeagle</span>
+            <span className="ow-logo-text">
+              <span className="ow-logo-blue">Om</span>
+              <span className="ow-logo-orange">eagle</span>
+            </span>
           </Link>
         </div>
 
@@ -231,6 +234,18 @@ export const Header: React.FC<HeaderProps> = ({
           padding-top: var(--safe-top);
         }
 
+        .ow-site-header::after {
+          content: '';
+          position: absolute;
+          left: 0;
+          right: 0;
+          bottom: -1px;
+          height: 2px;
+          background: linear-gradient(90deg, #3B82F6 0%, #2563EB 46%, #EA580C 100%);
+          opacity: 0.72;
+          pointer-events: none;
+        }
+
         [data-theme='dark'] .ow-site-header {
           background: rgba(9, 15, 29, 0.92);
         }
@@ -276,6 +291,22 @@ export const Header: React.FC<HeaderProps> = ({
           line-height: 1;
         }
 
+        .ow-logo-blue {
+          color: var(--brand-blue-hover);
+        }
+
+        [data-theme='dark'] .ow-logo-blue {
+          color: #60A5FA;
+        }
+
+        .ow-logo-orange {
+          color: var(--brand-orange-hover);
+        }
+
+        [data-theme='dark'] .ow-logo-orange {
+          color: #FB923C;
+        }
+
         .ow-header-right {
           display: flex;
           align-items: center;
@@ -306,9 +337,9 @@ export const Header: React.FC<HeaderProps> = ({
         }
 
         .ow-header-icon-btn:hover {
-          color: var(--text-primary);
-          background: var(--bg-surface-secondary);
-          border-color: var(--border-color);
+          color: var(--brand-orange);
+          background: var(--brand-orange-light);
+          border-color: var(--brand-orange-border);
         }
 
         .ow-header-profile-btn {
@@ -475,8 +506,9 @@ export const Header: React.FC<HeaderProps> = ({
         }
 
         .ow-drawer-lang-btn:hover {
-          border-color: var(--brand-blue);
-          color: var(--brand-blue);
+          border-color: var(--brand-orange);
+          color: var(--brand-orange);
+          background: var(--brand-orange-light);
         }
 
         /* Aligned strictly with AppNav rail breakpoint (1024px) */

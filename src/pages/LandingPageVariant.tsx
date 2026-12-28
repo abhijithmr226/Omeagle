@@ -386,9 +386,9 @@ export const LandingPageVariant: React.FC<LandingPageVariantProps> = ({
           border: 1px solid var(--border-color-input);
         }
         .seo-lp-btn-secondary:hover {
-          border-color: var(--brand-blue);
-          color: var(--brand-blue);
-          background: var(--brand-blue-light);
+          border-color: var(--brand-orange);
+          color: var(--brand-orange);
+          background: var(--brand-orange-light);
         }
         .seo-lp-summary {
           background: var(--bg-surface);

@@ -43,23 +43,87 @@ export type SignalSender = {
   sendIceCandidate: (candidate: RTCIceCandidateInit) => Promise<void>;
 };
 
+export type ConnectionQuality = 'good' | 'fair' | 'poor' | 'reconnecting';
+
 export type ConnectionCallbacks = {
   onRemoteStream: (stream: MediaStream) => void;
   onConnectionStateChange: (state: RTCPeerConnectionState) => void;
+  onQualityChange?: (quality: ConnectionQuality) => void;
+  isInitiator?: boolean;
 };
 
 // Queue and deduplicate ICE candidates until remote description is set
 const pendingIceCandidatesMap = new WeakMap<RTCPeerConnection, RTCIceCandidateInit[]>();
 const processedCandidateKeysMap = new WeakMap<RTCPeerConnection, Set<string>>();
 
+const RECONNECT_GRACE_MS = 4500;
+const STATS_POLL_MS = 4000;
+const MAX_ICE_RESTARTS = 2;
+
 export class PeerConnectionManager {
   private pc: RTCPeerConnection | null = null;
+  private disconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  private statsTimer: ReturnType<typeof setInterval> | null = null;
+  private iceRestartCount = 0;
+
+  private clearTimers(): void {
+    if (this.disconnectTimer) {
+      clearTimeout(this.disconnectTimer);
+      this.disconnectTimer = null;
+    }
+    if (this.statsTimer) {
+      clearInterval(this.statsTimer);
+      this.statsTimer = null;
+    }
+  }
+
+  private async attemptIceRestart(
+    pc: RTCPeerConnection,
+    signalSender: SignalSender,
+    callbacks: ConnectionCallbacks
+  ): Promise<void> {
+    if (pc !== this.pc || pc.signalingState === 'closed') return;
+    callbacks.onQualityChange?.('reconnecting');
+    if (!callbacks.isInitiator || this.iceRestartCount >= MAX_ICE_RESTARTS) return;
+    if (pc.signalingState !== 'stable') return;
+    this.iceRestartCount += 1;
+    try {
+      const offer = await pc.createOffer({ iceRestart: true });
+      await pc.setLocalDescription(offer);
+      if (pc.localDescription) {
+        await signalSender.sendOffer(pc.localDescription);
+      }
+    } catch (err) {
+      console.warn('[webrtc] ICE restart offer failed:', err);
+    }
+  }
+
+  private startStatsMonitor(pc: RTCPeerConnection, callbacks: ConnectionCallbacks): void {
+    if (this.statsTimer) clearInterval(this.statsTimer);
+    if (!callbacks.onQualityChange) return;
+    this.statsTimer = setInterval(async () => {
+      if (pc !== this.pc || pc.connectionState !== 'connected') return;
+      try {
+        const stats = await pc.getStats();
+        let rttMs: number | null = null;
+        stats.forEach((report) => {
+          if (report.type === 'candidate-pair' && report.state === 'succeeded' && typeof report.currentRoundTripTime === 'number') {
+            rttMs = report.currentRoundTripTime * 1000;
+          }
+        });
+        if (rttMs !== null) {
+          const quality: ConnectionQuality = rttMs < 180 ? 'good' : rttMs < 420 ? 'fair' : 'poor';
+          callbacks.onQualityChange?.(quality);
+        }
+      } catch {
+        // Ignore transient getStats errors
+      }
+    }, STATS_POLL_MS);
+  }
 
   create(signalSender: SignalSender, callbacks: ConnectionCallbacks): RTCPeerConnection {
-    if (this.pc) {
-      try { this.pc.close(); } catch {}
-      this.pc = null;
-    }
+    this.close();
+    this.iceRestartCount = 0;
 
     const pc = new RTCPeerConnection(ICE_SERVERS);
     this.pc = pc;
@@ -79,20 +143,65 @@ export class PeerConnectionManager {
     };
 
     pc.onconnectionstatechange = () => {
-      if (pc === this.pc) {
-        callbacks.onConnectionStateChange(pc.connectionState);
+      if (pc !== this.pc) return;
+      const state = pc.connectionState;
+
+      if (state === 'connected') {
+        if (this.disconnectTimer) {
+          clearTimeout(this.disconnectTimer);
+          this.disconnectTimer = null;
+        }
+        this.iceRestartCount = 0;
+        callbacks.onQualityChange?.('good');
+        callbacks.onConnectionStateChange('connected');
+        this.startStatsMonitor(pc, callbacks);
+        return;
       }
+
+      if (state === 'disconnected') {
+        // Grace period for mobile Wi-Fi <-> 4G/5G handoffs before ending call
+        callbacks.onQualityChange?.('reconnecting');
+        void this.attemptIceRestart(pc, signalSender, callbacks);
+        if (!this.disconnectTimer) {
+          this.disconnectTimer = setTimeout(() => {
+            this.disconnectTimer = null;
+            if (pc === this.pc && (pc.connectionState === 'disconnected' || pc.connectionState === 'failed')) {
+              callbacks.onConnectionStateChange('failed');
+            }
+          }, RECONNECT_GRACE_MS);
+        }
+        return;
+      }
+
+      if (state === 'failed') {
+        if (this.iceRestartCount < MAX_ICE_RESTARTS && callbacks.isInitiator) {
+          void this.attemptIceRestart(pc, signalSender, callbacks);
+          if (!this.disconnectTimer) {
+            this.disconnectTimer = setTimeout(() => {
+              this.disconnectTimer = null;
+              if (pc === this.pc && pc.connectionState !== 'connected') {
+                callbacks.onConnectionStateChange('failed');
+              }
+            }, RECONNECT_GRACE_MS);
+          }
+          return;
+        }
+        this.clearTimers();
+        callbacks.onConnectionStateChange('failed');
+        return;
+      }
+
+      callbacks.onConnectionStateChange(state);
     };
 
     pc.oniceconnectionstatechange = () => {
-      if (pc === this.pc && (pc.iceConnectionState === 'failed' || pc.iceConnectionState === 'disconnected')) {
-        console.warn('[webrtc] ICE connection degraded/failed, triggering ICE restart...');
-        try {
-          if ('restartIce' in pc && typeof pc.restartIce === 'function') {
-            pc.restartIce();
-          }
-        } catch (err) {
-          console.warn('[webrtc] restartIce failed:', err);
+      if (pc !== this.pc) return;
+      if (pc.iceConnectionState === 'failed') {
+        void this.attemptIceRestart(pc, signalSender, callbacks);
+      } else if (pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') {
+        if (this.disconnectTimer) {
+          clearTimeout(this.disconnectTimer);
+          this.disconnectTimer = null;
         }
       }
     };
@@ -110,6 +219,7 @@ export class PeerConnectionManager {
   }
 
   close(): void {
+    this.clearTimers();
     if (this.pc) {
       this.pc.onicecandidate = null;
       this.pc.ontrack = null;
@@ -240,7 +350,6 @@ export async function getLocalUserMedia(
   } catch (err) {
     const name = err instanceof DOMException ? err.name : '';
     const msg = err instanceof Error ? err.message.toLowerCase() : '';
-    // Do not retry on permission/security denials — retrying produces duplicate errors
     if (
       name === 'NotAllowedError' ||
       name === 'PermissionDeniedError' ||
@@ -251,7 +360,6 @@ export async function getLocalUserMedia(
       throw err;
     }
 
-    // Retry with relaxed constraints for OverconstrainedError / NotReadableError
     try {
       return await navigator.mediaDevices.getUserMedia({ video: !audioOnly, audio: true });
     } catch (fallbackErr) {

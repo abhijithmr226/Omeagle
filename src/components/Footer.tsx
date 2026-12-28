@@ -15,7 +15,10 @@ export const Footer: React.FC<FooterProps> = () => {
           <div className="footer-col footer-brand-col">
             <Link to="/" className="footer-brand-link">
               <BrandMark size={26} />
-              <span>Omeagle</span>
+              <span>
+                <span className="footer-logo-blue">Om</span>
+                <span className="footer-logo-orange">eagle</span>
+              </span>
             </Link>
             <p className="footer-brand-desc">
               Free, encrypted 1-on-1 video and text chat straight from your browser. No sign-up required.
@@ -153,6 +156,18 @@ export const Footer: React.FC<FooterProps> = () => {
           color: var(--text-primary);
           margin-bottom: 0.6rem;
         }
+        .footer-logo-blue {
+          color: var(--brand-blue-hover);
+        }
+        [data-theme='dark'] .footer-logo-blue {
+          color: #60A5FA;
+        }
+        .footer-logo-orange {
+          color: var(--brand-orange-hover);
+        }
+        [data-theme='dark'] .footer-logo-orange {
+          color: #FB923C;
+        }
         .footer-brand-desc {
           font-size: 0.84rem;
           line-height: 1.55;
@@ -176,7 +191,7 @@ export const Footer: React.FC<FooterProps> = () => {
           transition: color 0.15s ease;
         }
         .footer-col a:not(.footer-brand-link):hover {
-          color: var(--brand-blue);
+          color: var(--brand-orange);
           text-decoration: underline;
         }
         .footer-directory {
@@ -228,7 +243,7 @@ export const Footer: React.FC<FooterProps> = () => {
           text-decoration: none;
         }
         .footer-directory-grid a:hover {
-          color: var(--brand-blue);
+          color: var(--brand-orange);
           text-decoration: underline;
         }
         .footer-bottom {

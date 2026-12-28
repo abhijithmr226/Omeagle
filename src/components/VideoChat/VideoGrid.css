@@ -258,31 +258,125 @@
   transform: scale(0.9);
 }
 
-.ow-floating-reaction {
+/* Full-Screen Multi-Particle Reaction Burst */
+.ow-reaction-burst-stage {
   position: absolute;
-  bottom: 3.2rem;
-  right: 1.5rem;
-  z-index: 7;
-  width: 48px;
-  height: 48px;
-  border-radius: 999px;
-  background: rgba(37, 99, 235, 0.92);
-  box-shadow: 0 8px 24px rgba(37, 99, 235, 0.45);
-  color: #FFFFFF;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  inset: 0;
+  z-index: 8;
   pointer-events: none;
-  will-change: transform, opacity;
-  animation: ow-float-up 1.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  overflow: hidden;
 }
 
-@keyframes ow-float-up {
-  0% { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.45) rotate(-14deg); }
-  14% { opacity: 1; transform: translate3d(-6px, -8px, 0) scale(1.22) rotate(10deg); }
-  36% { opacity: 1; transform: translate3d(10px, -38px, 0) scale(1.04) rotate(-8deg); }
-  62% { opacity: 0.95; transform: translate3d(-8px, -78px, 0) scale(1.12) rotate(6deg); }
-  100% { opacity: 0; transform: translate3d(6px, -126px, 0) scale(0.88) rotate(-6deg); }
+.ow-reaction-flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at center, color-mix(in srgb, var(--rx-color, #3B82F6) 30%, transparent), transparent 68%);
+  animation: ow-rx-flash 0.9s ease-out forwards;
+}
+
+@keyframes ow-rx-flash {
+  0% { opacity: 0; }
+  22% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+.ow-reaction-particle {
+  position: absolute;
+  bottom: 2.25rem;
+  width: 44px;
+  height: 44px;
+  margin-left: -22px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--rx-color, #3B82F6) 90%, #0F172A);
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--rx-color, #3B82F6) 52%, transparent);
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: ow-rx-cascade 1.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes ow-rx-cascade {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 24px, 0) scale(0.35) rotate(-18deg);
+  }
+  16% {
+    opacity: 1;
+    transform: translate3d(calc(var(--rx-drift, 10px) * -0.4), -32px, 0) scale(calc(var(--rx-scale, 1) * 1.15)) rotate(12deg);
+  }
+  52% {
+    opacity: 0.96;
+    transform: translate3d(var(--rx-drift, 10px), -140px, 0) scale(var(--rx-scale, 1)) rotate(-10deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(calc(var(--rx-drift, 10px) * -0.6), -260px, 0) scale(calc(var(--rx-scale, 1) * 0.78)) rotate(8deg);
+  }
+}
+
+.ow-safety-progress {
+  width: min(190px, 72%);
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
+  overflow: hidden;
+  margin: 0.1rem 0;
+}
+
+.ow-safety-progress-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #60A5FA;
+  transform-origin: left center;
+  animation: ow-safety-tick 1s linear forwards;
+}
+
+@keyframes ow-safety-tick {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+.ow-reconnect-banner {
+  position: absolute;
+  top: 3.1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 11;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  background: rgba(180, 83, 9, 0.92);
+  color: #FFFFFF;
+  font-size: 0.78rem;
+  font-weight: 700;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+
+.ow-quality-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+.ow-quality-chip.is-fair {
+  background: rgba(217, 119, 6, 0.78);
+  color: #FFFFFF;
+}
+
+.ow-quality-chip.is-poor {
+  background: rgba(220, 38, 38, 0.84);
+  color: #FFFFFF;
 }
 
 .ow-spinner-ring {
@@ -640,13 +734,6 @@
     display: flex;
   }
 
-  .ow-floating-reaction {
-    left: 0.85rem;
-    right: auto;
-    bottom: 3.35rem;
-    z-index: 13;
-  }
-
   .ow-local-flip-btn {
     width: 30px;
     height: 30px;
@@ -709,5 +796,17 @@
   .ow-reaction-bar,
   .ow-stage-watermark {
     display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ow-reaction-flash,
+  .ow-reaction-particle,
+  .ow-safety-progress-fill,
+  .ow-spinner-ring {
+    animation: none !important;
+  }
+  .ow-reaction-particle {
+    opacity: 0.92;
   }
 }

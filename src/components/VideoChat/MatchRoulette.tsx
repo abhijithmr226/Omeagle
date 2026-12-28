@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Globe, SlidersHorizontal } from 'lucide-react';
+import { Globe, SlidersHorizontal, Users, MessageSquare } from 'lucide-react';
 import type { PartnerProfile } from '../../types/chat';
 import { SpinningGlobe } from './SpinningGlobe';
 import './MatchRoulette.css';
@@ -96,6 +96,8 @@ export interface MatchRouletteProps {
   searchStep?: number;
   compact?: boolean;
   onOpenPrefs?: () => void;
+  onBrowseLounge?: () => void;
+  onSwitchToText?: () => void;
   onDismiss?: () => void;
 }
 
@@ -105,6 +107,8 @@ export const MatchRoulette: React.FC<MatchRouletteProps> = ({
   searchStep = 0,
   compact = false,
   onOpenPrefs,
+  onBrowseLounge,
+  onSwitchToText,
   onDismiss,
 }) => {
   const [lineIdx, setLineIdx] = useState(0);
@@ -128,9 +132,9 @@ export const MatchRoulette: React.FC<MatchRouletteProps> = ({
     phase === 'connecting'
       ? 'Locking onto your match...'
       : searchStep >= 2
-      ? 'Still searching — try broadening filters'
+      ? 'Still searching — try Lounge, Text Chat, or filters'
       : searchStep === 1
-      ? 'Expanding search worldwide...'
+      ? 'Broadened search worldwide for faster matching...'
       : SEARCH_LINES[lineIdx];
 
   if (phase === 'matched') {
@@ -240,11 +244,27 @@ export const MatchRoulette: React.FC<MatchRouletteProps> = ({
 
       <p className="mr-status-line">{statusText}</p>
 
-      {!compact && searchStep >= 2 && onOpenPrefs && (
-        <button type="button" className="mr-filter-btn" onClick={onOpenPrefs}>
-          <SlidersHorizontal size={14} />
-          <span>Adjust Filters</span>
-        </button>
+      {!compact && searchStep >= 2 && (onBrowseLounge || onSwitchToText || onOpenPrefs) && (
+        <div className="mr-fallback-actions">
+          {onBrowseLounge && (
+            <button type="button" className="mr-filter-btn" onClick={onBrowseLounge}>
+              <Users size={14} />
+              <span>Browse Lounge</span>
+            </button>
+          )}
+          {onSwitchToText && (
+            <button type="button" className="mr-filter-btn is-secondary" onClick={onSwitchToText}>
+              <MessageSquare size={14} />
+              <span>Try Text</span>
+            </button>
+          )}
+          {onOpenPrefs && (
+            <button type="button" className="mr-filter-btn is-secondary" onClick={onOpenPrefs}>
+              <SlidersHorizontal size={14} />
+              <span>Filters</span>
+            </button>
+          )}
+        </div>
       )}
     </div>
   );

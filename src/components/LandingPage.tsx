@@ -14,10 +14,13 @@ import {
   Smartphone,
   Monitor,
   Tablet,
-  Users,
   Eye,
   EyeOff,
-  ShieldAlert
+  ShieldAlert,
+  Play,
+  Shuffle,
+  Volume2,
+  VolumeX
 } from 'lucide-react';
 import type { UserSettings } from '../types/chat';
 import { usePageMeta } from '../hooks/usePageMeta';
@@ -33,6 +36,19 @@ interface LandingPageProps {
   isBlurred?: boolean;
   onToggleBlur?: () => void;
   onToggleAdultRoom?: (enabled: boolean) => void;
+}
+
+const HERO_VIDEO_IDS = [
+  'r95xlWYdtJc',
+  'xThw5yRmJ9Y',
+  'wuFtsVIcUdY',
+];
+
+function pickDifferentRandomIndex(current: number, total: number): number {
+  if (total <= 1) return 0;
+  let next = Math.floor(Math.random() * total);
+  if (next === current) next = (current + 1) % total;
+  return next;
 }
 
 const POPULAR_SUGGESTIONS = [
@@ -120,9 +136,22 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   const [interestInput, setInterestInput] = useState('');
   const [interests, setInterests] = useState<string[]>(settings.interests || []);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
-  const [strangerSrc, setStrangerSrc] = useState('/hero-stranger.jpg');
-  const [youSrc, setYouSrc] = useState('/hero-you.jpg');
-  const [previewImgErr, setPreviewImgErr] = useState<{ you: boolean; stranger: boolean }>({ you: false, stranger: false });
+  const [videoIdx, setVideoIdx] = useState<number>(() => Math.floor(Math.random() * HERO_VIDEO_IDS.length));
+  const [videoSoundOn, setVideoSoundOn] = useState(false);
+
+  const activeVideoId = HERO_VIDEO_IDS[videoIdx] || HERO_VIDEO_IDS[0];
+  const embedSrc = videoSoundOn
+    ? `https://www.youtube-nocookie.com/embed/${activeVideoId}?autoplay=1&mute=0&loop=1&playlist=${activeVideoId}&controls=1&modestbranding=1&rel=0&playsinline=1&iv_load_policy=3`
+    : `https://www.youtube-nocookie.com/embed/${activeVideoId}?autoplay=1&mute=1&loop=1&playlist=${activeVideoId}&controls=0&modestbranding=1&rel=0&playsinline=1&iv_load_policy=3`;
+
+  // Randomly rotate the silent preview clip every 18s while idle so visitors keep seeing fresh motion
+  useEffect(() => {
+    if (videoSoundOn) return;
+    const id = window.setInterval(() => {
+      setVideoIdx((prev) => pickDifferentRandomIndex(prev, HERO_VIDEO_IDS.length));
+    }, 18000);
+    return () => window.clearInterval(id);
+  }, [videoSoundOn]);
 
   const homeMeta = STATIC_PAGE_SEO['/'];
   usePageMeta(homeMeta.title, homeMeta.description, {
@@ -181,7 +210,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </p>
 
           <h1 className="ow-hero-title">
-            Omeagle — Talk to Strangers Free
+            <span className="ow-title-blue">Om</span>
+            <span className="ow-title-orange">eagle</span> — Talk to Strangers Free
           </h1>
 
           <p className="ow-hero-subtitle">
@@ -332,33 +362,37 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
         </div>
 
-        {/* Featured Clickable 1-on-1 Video Chat Preview */}
-        <div className="ow-hero-visual" aria-label="Random video chat preview">
+        {/* Featured Randomly Rotating Clickable Video Showcase */}
+        <div className="ow-hero-visual" aria-label="Featured video chat showcase">
           <div className="ow-preview-frame">
-            <button
-              type="button"
-              className="ow-preview-stage"
-              onClick={() => onStartChat('video')}
-              aria-label="Start random video chat with a stranger on Omeagle"
-            >
-              {!previewImgErr.stranger ? (
-                <img
-                  src={strangerSrc}
-                  alt="Smiling stranger waving hello on Omeagle random video chat"
-                  className={`ow-stranger-img ${isBlurred ? 'is-blurred' : ''}`}
-                  loading="eager"
-                  {...({ fetchpriority: 'high' } as React.ImgHTMLAttributes<HTMLImageElement>)}
-                  decoding="async"
-                  onError={() => {
-                    if (strangerSrc !== '/girl.webp') {
-                      setStrangerSrc('/girl.webp');
-                    } else {
-                      setPreviewImgErr(prev => ({ ...prev, stranger: true }));
-                    }
-                  }}
+            <div className="ow-preview-stage">
+              <div className={`ow-yt-cover ${isBlurred ? 'is-blurred' : ''}`}>
+                <iframe
+                  key={`${activeVideoId}-${videoSoundOn ? 'snd' : 'mute'}`}
+                  src={embedSrc}
+                  title={`Omeagle featured clip ${videoIdx + 1}`}
+                  className="ow-yt-iframe"
+                  allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                  referrerPolicy="strict-origin-when-cross-origin"
+                  allowFullScreen
                 />
-              ) : (
-                <div className="ow-preview-fallback"><Users size={44} /></div>
+              </div>
+
+              {!videoSoundOn && (
+                <button
+                  type="button"
+                  className="ow-video-click-layer"
+                  onClick={() => onStartChat('video')}
+                  aria-label="Start random video chat with a stranger on Omeagle"
+                >
+                  <span className="ow-stage-play-ring" aria-hidden="true">
+                    <Play size={26} fill="currentColor" />
+                  </span>
+                  <div className="ow-stage-scrim">
+                    <span className="ow-stage-who">Meet someone new</span>
+                    <span className="ow-stage-hint">Click to start live chat</span>
+                  </div>
+                </button>
               )}
 
               {isBlurred && (
@@ -368,34 +402,46 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 </div>
               )}
 
-              <div className="ow-pip-card" aria-hidden="true">
-                {!previewImgErr.you ? (
-                  <img
-                    src={youSrc}
-                    alt=""
-                    loading="eager"
-                    decoding="async"
-                    onError={() => {
-                      if (youSrc !== '/boy.webp') {
-                        setYouSrc('/boy.webp');
-                      } else {
-                        setPreviewImgErr(prev => ({ ...prev, you: true }));
-                      }
-                    }}
-                  />
-                ) : (
-                  <div className="ow-preview-fallback"><Video size={22} /></div>
-                )}
-                <span className="ow-pip-label">You</span>
+              <div className="ow-video-top-controls">
+                <button
+                  type="button"
+                  className="ow-video-ctrl-btn"
+                  onClick={() => setVideoSoundOn(prev => !prev)}
+                  title={videoSoundOn ? 'Mute clip & enable quick-start' : 'Watch clip with sound'}
+                  aria-label={videoSoundOn ? 'Mute video' : 'Play video with sound'}
+                >
+                  {videoSoundOn ? <Volume2 size={15} /> : <VolumeX size={15} />}
+                </button>
+                <button
+                  type="button"
+                  className="ow-video-ctrl-btn"
+                  onClick={() => {
+                    setVideoSoundOn(false);
+                    setVideoIdx(prev => pickDifferentRandomIndex(prev, HERO_VIDEO_IDS.length));
+                  }}
+                  title="Shuffle to another featured clip"
+                  aria-label="Next random video clip"
+                >
+                  <Shuffle size={15} />
+                </button>
               </div>
-
-              <div className="ow-stage-scrim">
-                <span className="ow-stage-who">Meet someone new</span>
-                <span className="ow-stage-hint">Tap to start</span>
-              </div>
-            </button>
+            </div>
 
             <div className="ow-preview-dock">
+              <div className="ow-video-picker-row" role="group" aria-label="Choose featured clip">
+                {HERO_VIDEO_IDS.map((id, idx) => (
+                  <button
+                    key={id}
+                    type="button"
+                    className={`ow-clip-dot ${idx === videoIdx ? 'is-active' : ''}`}
+                    onClick={() => setVideoIdx(idx)}
+                    aria-label={`Play featured clip ${idx + 1}`}
+                    aria-pressed={idx === videoIdx}
+                  >
+                    Clip {idx + 1}
+                  </button>
+                ))}
+              </div>
               <button
                 type="button"
                 className="ow-dock-cta"
@@ -554,6 +600,22 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           margin: 0;
         }
 
+        .ow-title-blue {
+          color: var(--brand-blue-hover);
+        }
+
+        [data-theme='dark'] .ow-title-blue {
+          color: #60A5FA;
+        }
+
+        .ow-title-orange {
+          color: var(--brand-orange-hover);
+        }
+
+        [data-theme='dark'] .ow-title-orange {
+          color: #FB923C;
+        }
+
         .ow-hero-subtitle {
           font-size: 1.05rem;
           line-height: 1.6;
@@ -688,9 +750,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         }
 
         .ow-btn-secondary:hover {
-          border-color: var(--brand-blue);
-          color: var(--brand-blue);
-          background: var(--brand-blue-light);
+          border-color: var(--brand-orange);
+          color: var(--brand-orange);
+          background: var(--brand-orange-light);
         }
 
         /* Interest Matcher */
@@ -803,8 +865,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         }
 
         .ow-suggestion-btn:hover {
-          border-color: var(--brand-blue);
-          color: var(--brand-blue);
+          border-color: var(--brand-orange);
+          color: var(--brand-orange);
+          background: var(--brand-orange-light);
         }
 
         /* Utility Row */
@@ -860,10 +923,24 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           width: 210px;
           height: 210px;
           border-radius: 999px;
-          border: 1.5px dashed rgba(37, 99, 235, 0.24);
+          border: 1.5px dashed rgba(37, 99, 235, 0.28);
           pointer-events: none;
           z-index: 0;
           animation: ow-kicker-spin 34s linear infinite;
+        }
+
+        .ow-hero-visual::after {
+          content: '';
+          position: absolute;
+          bottom: 24px;
+          left: -20px;
+          width: 156px;
+          height: 156px;
+          border-radius: 999px;
+          border: 1.5px dashed rgba(234, 88, 12, 0.28);
+          pointer-events: none;
+          z-index: 0;
+          animation: ow-kicker-spin 28s linear infinite reverse;
         }
 
         .ow-preview-frame {
@@ -883,43 +960,112 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           position: relative;
           display: block;
           width: 100%;
-          aspect-ratio: 4 / 4.4;
-          max-height: 520px;
+          aspect-ratio: 16 / 10;
+          min-height: 250px;
+          max-height: 460px;
           border-radius: var(--radius-lg);
           overflow: hidden;
-          background: var(--bg-surface-secondary);
+          background: linear-gradient(135deg, #1E3A8A 0%, #2563EB 48%, #EA580C 100%);
+        }
+
+        .ow-yt-cover {
+          position: absolute;
+          inset: 0;
+          overflow: hidden;
+          transition: filter 0.25s ease, transform 0.25s ease;
+        }
+
+        .ow-yt-cover.is-blurred {
+          filter: blur(24px);
+          transform: scale(1.08);
+        }
+
+        .ow-yt-iframe {
+          position: absolute;
+          top: 50%;
+          left: 50%;
+          width: 112%;
+          height: 112%;
+          transform: translate(-50%, -50%);
+          border: 0;
+          background: transparent;
+        }
+
+        .ow-video-click-layer {
+          position: absolute;
+          inset: 0;
+          z-index: 3;
+          width: 100%;
+          height: 100%;
           padding: 0;
           border: 0;
+          background: linear-gradient(to top, rgba(2, 6, 23, 0.72) 0%, rgba(2, 6, 23, 0.08) 42%, rgba(2, 6, 23, 0.2) 100%);
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
           cursor: pointer;
           text-align: left;
         }
 
-        .ow-preview-stage:focus-visible {
-          outline: 3px solid var(--brand-blue);
-          outline-offset: 2px;
+        .ow-video-click-layer:focus-visible {
+          outline: 3px solid var(--brand-orange);
+          outline-offset: -3px;
         }
 
-        .ow-stranger-img {
-          width: 100%;
-          height: 100%;
-          object-fit: cover;
-          object-position: center 22%;
-          display: block;
-          transition: transform 0.32s ease, filter 0.25s ease;
+        .ow-stage-play-ring {
+          width: 64px;
+          height: 64px;
+          border-radius: 999px;
+          background: linear-gradient(135deg, rgba(37, 99, 235, 0.92), rgba(234, 88, 12, 0.92));
+          color: #FFFFFF;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          padding-left: 3px;
+          box-shadow: 0 10px 28px rgba(2, 6, 23, 0.45), 0 0 0 6px rgba(255, 255, 255, 0.16);
+          transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease;
         }
 
-        .ow-preview-stage:hover .ow-stranger-img:not(.is-blurred) {
-          transform: scale(1.03);
-        }
-
-        .ow-stranger-img.is-blurred {
-          filter: blur(22px);
+        .ow-video-click-layer:hover .ow-stage-play-ring {
           transform: scale(1.08);
+          box-shadow: 0 14px 34px rgba(2, 6, 23, 0.55), 0 0 0 10px rgba(251, 146, 60, 0.28);
+        }
+
+        .ow-video-top-controls {
+          position: absolute;
+          top: 0.7rem;
+          right: 0.7rem;
+          z-index: 5;
+          display: flex;
+          gap: 0.4rem;
+        }
+
+        .ow-video-ctrl-btn {
+          width: 34px;
+          height: 34px;
+          border-radius: 999px;
+          background: rgba(15, 23, 42, 0.72);
+          border: 1px solid rgba(255, 255, 255, 0.24);
+          color: #FFFFFF;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          backdrop-filter: blur(8px);
+          -webkit-backdrop-filter: blur(8px);
+          transition: background-color 0.15s ease, transform 0.14s ease;
+        }
+
+        .ow-video-ctrl-btn:hover {
+          background: var(--brand-orange);
+          border-color: var(--brand-orange);
+          transform: scale(1.06);
         }
 
         .ow-blur-notice {
           position: absolute;
           inset: 0;
+          z-index: 4;
           display: flex;
           flex-direction: column;
           align-items: center;
@@ -933,56 +1079,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           pointer-events: none;
         }
 
-        .ow-pip-card {
-          position: absolute;
-          top: 0.85rem;
-          right: 0.85rem;
-          width: 27%;
-          min-width: 82px;
-          max-width: 122px;
-          aspect-ratio: 3 / 4;
-          border-radius: 12px;
-          overflow: hidden;
-          border: 2px solid rgba(255, 255, 255, 0.92);
-          box-shadow: 0 10px 24px rgba(2, 6, 23, 0.32);
-          background: var(--bg-surface-secondary);
-        }
-
-        .ow-pip-card img {
-          width: 100%;
-          height: 100%;
-          object-fit: cover;
-          object-position: center 20%;
-          display: block;
-        }
-
-        .ow-pip-label {
-          position: absolute;
-          left: 0;
-          right: 0;
-          bottom: 0;
-          padding: 0.75rem 0.4rem 0.28rem;
-          background: linear-gradient(to top, rgba(2, 6, 23, 0.72), transparent);
-          color: #FFFFFF;
-          font-size: 0.72rem;
-          font-weight: 700;
-          line-height: 1;
-        }
-
-        .ow-preview-fallback {
-          width: 100%;
-          height: 100%;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          color: var(--text-muted);
-        }
-
         .ow-stage-scrim {
           position: absolute;
           inset: auto 0 0 0;
-          padding: 2.25rem 1rem 0.85rem;
-          background: linear-gradient(to top, rgba(2, 6, 23, 0.78), rgba(2, 6, 23, 0.18) 65%, transparent);
+          padding: 1.5rem 1rem 0.85rem;
           display: flex;
           align-items: flex-end;
           justify-content: space-between;
@@ -998,8 +1098,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
         .ow-stage-hint {
           font-size: 0.8rem;
-          font-weight: 600;
-          color: rgba(255, 255, 255, 0.9);
+          font-weight: 700;
+          color: #FED7AA;
           white-space: nowrap;
         }
 
@@ -1007,8 +1107,42 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           display: flex;
           flex-direction: column;
           align-items: center;
-          gap: 0.45rem;
+          gap: 0.55rem;
           padding: 0.15rem 0.15rem 0.25rem;
+        }
+
+        .ow-video-picker-row {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 0.4rem;
+          width: 100%;
+        }
+
+        .ow-clip-dot {
+          min-height: 32px;
+          padding: 0.25rem 0.5rem;
+          border-radius: var(--radius-sm);
+          background: var(--bg-surface-secondary);
+          border: 1px solid var(--border-color);
+          color: var(--text-secondary);
+          font-size: 0.78rem;
+          font-weight: 700;
+          transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+        }
+
+        .ow-clip-dot:hover {
+          border-color: var(--brand-orange);
+          color: var(--brand-orange);
+        }
+
+        .ow-clip-dot.is-active {
+          background: var(--brand-orange-light);
+          border-color: var(--brand-orange);
+          color: var(--brand-orange-hover);
+        }
+
+        [data-theme='dark'] .ow-clip-dot.is-active {
+          color: #FB923C;
         }
 
         .ow-dock-cta {
@@ -1021,25 +1155,18 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           justify-content: center;
           gap: 0.55rem;
           border-radius: var(--radius-md);
-          background: var(--brand-blue);
+          background: linear-gradient(135deg, #EA580C 0%, #C2410C 100%);
           color: #FFFFFF;
           font-size: 0.98rem;
           font-weight: 700;
-          box-shadow: 0 2px 10px rgba(37, 99, 235, 0.28);
-          transition: background-color 0.15s ease, transform 0.14s ease, box-shadow 0.2s ease;
-        }
-
-        [data-theme='dark'] .ow-dock-cta {
-          background: #3B82F6;
+          box-shadow: 0 4px 14px rgba(234, 88, 12, 0.32);
+          transition: filter 0.15s ease, transform 0.14s ease, box-shadow 0.2s ease;
         }
 
         .ow-dock-cta:hover {
-          background: var(--brand-blue-hover);
+          filter: brightness(1.06);
           transform: translateY(-1px);
-        }
-
-        [data-theme='dark'] .ow-dock-cta:hover {
-          background: #2563EB;
+          box-shadow: 0 8px 22px rgba(234, 88, 12, 0.42);
         }
 
         .ow-preview-meta {
@@ -1066,14 +1193,15 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         }
 
         @media (prefers-reduced-motion: reduce) {
-          .ow-stranger-img,
+          .ow-stage-play-ring,
           .ow-dock-cta,
           .ow-btn-primary::after,
           .ow-dock-cta::after {
             transition: none;
           }
           .ow-kicker-globe,
-          .ow-hero-visual::before {
+          .ow-hero-visual::before,
+          .ow-hero-visual::after {
             animation: none;
           }
         }
@@ -1096,6 +1224,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         .ow-feature-icon {
           color: var(--brand-blue);
           margin-bottom: 0.25rem;
+        }
+
+        .ow-feature-item:nth-child(even) .ow-feature-icon {
+          color: var(--brand-orange);
         }
 
         .ow-feature-item h2 {
@@ -1160,9 +1292,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         }
 
         .ow-lang-link:hover {
-          border-color: var(--brand-blue);
-          color: var(--brand-blue);
-          background: var(--brand-blue-light);
+          border-color: var(--brand-orange);
+          color: var(--brand-orange);
+          background: var(--brand-orange-light);
         }
 
         /* FAQ */
@@ -1235,12 +1367,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             order: -1;
           }
           .ow-preview-stage {
-            aspect-ratio: 4 / 3.6;
-            max-height: 440px;
-          }
-          .ow-pip-card {
-            width: 24%;
-            min-width: 78px;
+            aspect-ratio: 16 / 10;
+            min-height: 220px;
+            max-height: 380px;
           }
           .ow-matcher-block {
             max-width: 100%;
@@ -1256,21 +1385,21 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             padding: 1rem 0.9rem 2.5rem;
             gap: 2rem;
           }
-          .ow-hero-visual::before {
+          .ow-hero-visual::before,
+          .ow-hero-visual::after {
             display: none;
           }
           .ow-preview-frame {
             padding: 0.5rem;
           }
           .ow-preview-stage {
-            aspect-ratio: 4 / 3.9;
-            max-height: 360px;
+            aspect-ratio: 16 / 10;
+            min-height: 196px;
+            max-height: 300px;
           }
-          .ow-pip-card {
-            top: 0.65rem;
-            right: 0.65rem;
-            width: 26%;
-            min-width: 72px;
+          .ow-stage-play-ring {
+            width: 54px;
+            height: 54px;
           }
           .ow-cta-row {
             flex-direction: column;

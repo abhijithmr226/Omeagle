@@ -21,11 +21,11 @@ export function useWebRTC() {
     callbacks: ConnectionCallbacks
   ) => {
     const manager = managerRef.current;
-    const pc = manager.create(signalSender, callbacks);
+    const pc = manager.create(signalSender, { ...callbacks, isInitiator: true });
     await addLocalTracks(pc, stream);
     const offer = await createOffer(pc);
     await signalSender.sendOffer(offer);
-    void callId; // used externally for tracking only
+    void callId;
   }, []);
 
   const setupReceiver = useCallback(async (
@@ -36,7 +36,17 @@ export function useWebRTC() {
     callbacks: ConnectionCallbacks
   ) => {
     const manager = managerRef.current;
-    const pc = manager.create(signalSender, callbacks);
+    const existing = manager.get();
+    // Handle live ICE-restart renegotiation offers on an existing stable connection
+    if (existing && existing.signalingState !== 'closed' && existing.remoteDescription) {
+      const answer = await handleOffer(existing, offer);
+      if (answer) {
+        await signalSender.sendAnswer(answer);
+      }
+      void callId;
+      return;
+    }
+    const pc = manager.create(signalSender, { ...callbacks, isInitiator: false });
     await addLocalTracks(pc, stream);
     const answer = await handleOffer(pc, offer);
     if (answer) {

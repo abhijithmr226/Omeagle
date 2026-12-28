@@ -27,10 +27,11 @@ const SettingsModal = React.lazy(() => import('./components/Modals/SettingsModal
 const PreferencesModal = React.lazy(() => import('./components/Modals/PreferencesModal').then(m => ({ default: m.PreferencesModal })));
 const ReportModal = React.lazy(() => import('./components/Modals/ReportModal').then(m => ({ default: m.ReportModal })));
 const LandingPageVariant = React.lazy(() => import('./pages/LandingPageVariant').then(m => ({ default: m.LandingPageVariant })));
-import type { ChatMode, ConnectionStatus, IncomingInvite, LiveReactionType, PartnerProfile } from './types/chat';
+import type { ChatMode, ConnectionStatus, IncomingInvite, LiveReactionType, MiniGameEvent, MiniGameType, PartnerProfile } from './types/chat';
 import { joinQueue, leaveQueue, endCall, cleanupAfterSkip } from './services/queue';
 import { createCallChannel, type CallChannel } from './services/signaling';
 import { realtime } from './services/realtime';
+import type { ConnectionQuality } from './services/webrtc';
 import { useWebRTC } from './hooks/useWebRTC';
 import { useMedia } from './hooks/useMedia';
 import { useChat } from './hooks/useChat';
@@ -39,7 +40,8 @@ import { useSettingsContext } from './contexts/SettingsContext';
 import { useThemeContext } from './contexts/ThemeContext';
 import { subscribeOnlineCount } from './lib/auth';
 import { trackChatStart, trackMatchFound, trackChatEnd, trackSkipNext } from './services/gtm';
-import { playMatchFound, playMessageReceived, playStrangerConnected, playStrangerDisconnected, playSwipeSwoosh, triggerHaptic, unlockAudio } from './services/sounds';
+import { playGameSound, playMatchFound, playMessageReceived, playReactionSound, playStrangerConnected, playStrangerDisconnected, playSwipeSwoosh, triggerHaptic, unlockAudio } from './services/sounds';
+import { INITIAL_MINI_GAME_STATE, getRpsOutcome, getTttWinner, type MiniGameState } from './components/Chat/MiniGameCard';
 import { PWAInstallPrompt } from './components/PWAInstallPrompt';
 
 function buildPartnerMessage(profile?: PartnerProfile | null): string {
@@ -85,6 +87,9 @@ export const App: React.FC = () => {
   const [isVideoBlurred, setIsVideoBlurred] = useState(Boolean(settings.matchBlur));
   const [incomingInvite, setIncomingInvite] = useState<IncomingInvite | null>(null);
   const [incomingReaction, setIncomingReaction] = useState<{ id: number; type: LiveReactionType } | null>(null);
+  const [connectionQuality, setConnectionQuality] = useState<ConnectionQuality | null>(null);
+  const [miniGameState, setMiniGameState] = useState<MiniGameState>(INITIAL_MINI_GAME_STATE);
+  const [miniGamePickerOpen, setMiniGamePickerOpen] = useState(false);
   const [ageConfirmed, setAgeConfirmed] = useState(() => {
     try { return sessionStorage.getItem('omeagle_age_verified') === 'true'; } catch { return false; }
   });
@@ -94,6 +99,9 @@ export const App: React.FC = () => {
   soundEnabledRef.current = settings.soundEnabled !== false;
   const activeHistoryIdRef = useRef<string | null>(null);
   const matchStartedAtRef = useRef<number>(0);
+  const miniGameStateRef = useRef<MiniGameState>(INITIAL_MINI_GAME_STATE);
+  miniGameStateRef.current = miniGameState;
+  const broadenedRef = useRef(false);
 
   const friendPublicIds = React.useMemo(() => {
     const ids = new Set<string>();
@@ -188,6 +196,173 @@ export const App: React.FC = () => {
     matchStartedAtRef.current = 0;
   }, [social]);
 
+  const resetMiniGame = useCallback(() => {
+    miniGameStateRef.current = INITIAL_MINI_GAME_STATE;
+    setMiniGameState(INITIAL_MINI_GAME_STATE);
+    setMiniGamePickerOpen(false);
+  }, []);
+
+  const applyMiniGameEvent = useCallback((event: MiniGameEvent, isLocal: boolean) => {
+    const prev = miniGameStateRef.current;
+    let next: MiniGameState = prev;
+    let sound: 'start' | 'move' | 'win' | 'lose' | 'draw' | null = null;
+
+    if (event.action === 'close') {
+      next = INITIAL_MINI_GAME_STATE;
+    } else if (event.action === 'invite') {
+      sound = 'start';
+      if (isLocal) {
+        next = {
+          ...INITIAL_MINI_GAME_STATE,
+          activeGame: event.game,
+          role: 'host',
+          accepted: false,
+          round: 0,
+        };
+      } else {
+        triggerHaptic('light');
+        next = {
+          ...INITIAL_MINI_GAME_STATE,
+          incomingInvite: event.game,
+        };
+      }
+    } else if (event.action === 'accept') {
+      sound = 'start';
+      if (isLocal) {
+        const keepMoves = prev.activeGame === event.game;
+        next = {
+          ...(keepMoves ? prev : INITIAL_MINI_GAME_STATE),
+          activeGame: event.game,
+          role: 'guest',
+          accepted: true,
+          incomingInvite: null,
+        };
+      } else {
+        next = {
+          ...prev,
+          activeGame: prev.activeGame || event.game,
+          accepted: true,
+          incomingInvite: null,
+        };
+      }
+    } else if (event.action === 'reset') {
+      const nextRound = typeof event.round === 'number' ? event.round : prev.round + 1;
+      sound = 'start';
+      next = {
+        ...prev,
+        round: nextRound,
+        myRps: null,
+        theirRps: null,
+        board: Array(9).fill(null),
+        turn: nextRound % 2 === 0 ? 'X' : 'O',
+        myWyr: null,
+        theirWyr: null,
+      };
+    } else if (event.action === 'move') {
+      if (event.game === 'rps' && typeof event.value === 'string') {
+        const nextMy = isLocal ? event.value : prev.myRps;
+        const nextTheir = isLocal ? prev.theirRps : event.value;
+        let myScore = prev.myScore;
+        let theirScore = prev.theirScore;
+        if (nextMy && nextTheir && !(prev.myRps && prev.theirRps)) {
+          const outcome = getRpsOutcome(nextMy, nextTheir);
+          if (outcome === 'win') {
+            myScore += 1;
+            sound = 'win';
+          } else if (outcome === 'lose') {
+            theirScore += 1;
+            sound = 'lose';
+          } else {
+            sound = 'draw';
+          }
+        } else {
+          sound = 'move';
+        }
+        next = {
+          ...prev,
+          activeGame: prev.activeGame || 'rps',
+          myRps: nextMy,
+          theirRps: nextTheir,
+          myScore,
+          theirScore,
+        };
+      } else if (event.game === 'ttt' && typeof event.value === 'number') {
+        const idx = event.value;
+        if (idx < 0 || idx > 8 || prev.board[idx] !== null) return;
+        const mySymbol: 'X' | 'O' = prev.role === 'host' ? 'X' : 'O';
+        const theirSymbol: 'X' | 'O' = mySymbol === 'X' ? 'O' : 'X';
+        const mark: 'X' | 'O' = isLocal ? mySymbol : theirSymbol;
+        const nextBoard = [...prev.board];
+        nextBoard[idx] = mark;
+        const { winner } = getTttWinner(nextBoard);
+        if (winner === 'draw') sound = 'draw';
+        else if (winner === mySymbol) sound = 'win';
+        else if (winner) sound = 'lose';
+        else sound = 'move';
+        next = {
+          ...prev,
+          activeGame: prev.activeGame || 'ttt',
+          board: nextBoard,
+          turn: mark === 'X' ? 'O' : 'X',
+        };
+      } else if (event.game === 'wyr' && typeof event.value === 'string') {
+        const nextMy = isLocal ? event.value : prev.myWyr;
+        const nextTheir = isLocal ? prev.theirWyr : event.value;
+        if (nextMy && nextTheir && !(prev.myWyr && prev.theirWyr)) {
+          sound = nextMy === nextTheir ? 'win' : 'draw';
+        } else {
+          sound = 'move';
+        }
+        next = {
+          ...prev,
+          activeGame: prev.activeGame || 'wyr',
+          myWyr: nextMy,
+          theirWyr: nextTheir,
+        };
+      }
+    }
+
+    miniGameStateRef.current = next;
+    setMiniGameState(next);
+    if (sound && soundEnabledRef.current) {
+      playGameSound(sound);
+    }
+  }, []);
+
+  const handleToggleMiniGamePicker = useCallback(() => {
+    setMiniGamePickerOpen(prev => !prev);
+  }, []);
+
+  const handleStartMiniGame = useCallback((game: MiniGameType) => {
+    const ev: MiniGameEvent = { game, action: 'invite', round: 0 };
+    setMiniGamePickerOpen(false);
+    applyMiniGameEvent(ev, true);
+    callChannelRef.current?.sendGameEvent(ev);
+  }, [applyMiniGameEvent]);
+
+  const handleAcceptMiniGame = useCallback((game: MiniGameType) => {
+    const ev: MiniGameEvent = { game, action: 'accept', round: 0 };
+    setMiniGamePickerOpen(false);
+    applyMiniGameEvent(ev, true);
+    callChannelRef.current?.sendGameEvent(ev);
+  }, [applyMiniGameEvent]);
+
+  const handleMiniGameSendEvent = useCallback((ev: MiniGameEvent) => {
+    callChannelRef.current?.sendGameEvent(ev);
+  }, []);
+
+  const handleMiniGameLocalMove = useCallback((ev: MiniGameEvent) => {
+    applyMiniGameEvent(ev, true);
+  }, [applyMiniGameEvent]);
+
+  const handleCloseMiniGame = useCallback(() => {
+    const active = miniGameStateRef.current.activeGame || miniGameStateRef.current.incomingInvite;
+    resetMiniGame();
+    if (active) {
+      callChannelRef.current?.sendGameEvent({ game: active, action: 'close' });
+    }
+  }, [resetMiniGame]);
+
   const handleStrangerDisconnected = useCallback(() => {
     clearPendingTimers();
     finalizeHistoryDuration();
@@ -195,20 +370,24 @@ export const App: React.FC = () => {
       playStrangerDisconnected();
     }
     setConnectionStatus('disconnected');
+    setConnectionQuality(null);
     setRemoteStream(null);
     setPartnerProfile(null);
+    resetMiniGame();
     roomIdRef.current = null;
     callChannelRef.current?.cleanup();
     callChannelRef.current = null;
     webrtc.cleanup();
     chat.addSystemMessage('Stranger has disconnected.');
-  }, [webrtc, chat, finalizeHistoryDuration, clearPendingTimers]);
+  }, [webrtc, chat, finalizeHistoryDuration, clearPendingTimers, resetMiniGame]);
 
   const handleStrangerTimeout = useCallback(() => {
     clearPendingTimers();
     setConnectionStatus('timed-out');
+    setConnectionQuality(null);
     setRemoteStream(null);
     setPartnerProfile(null);
+    resetMiniGame();
     roomIdRef.current = null;
     callChannelRef.current?.cleanup();
     callChannelRef.current = null;
@@ -244,6 +423,7 @@ export const App: React.FC = () => {
             handleStrangerDisconnected();
           }
         },
+        onQualityChange: setConnectionQuality,
       });
     } catch (err) {
       console.error('[app] handleOffer error:', err);
@@ -257,6 +437,8 @@ export const App: React.FC = () => {
     setPartnerProfile(profile || null);
     setIsVideoBlurred(Boolean(settings.matchBlur || settings.adultRoom));
     setIncomingReaction(null);
+    setConnectionQuality(null);
+    resetMiniGame();
     chat.clearMessages();
     chat.addSystemMessage(buildPartnerMessage(profile));
     setConnectionStatus('connecting');
@@ -284,7 +466,11 @@ export const App: React.FC = () => {
       },
       onReaction: (reaction) => {
         setIncomingReaction({ id: Date.now(), type: reaction });
+        if (soundEnabledRef.current) playReactionSound(reaction);
         triggerHaptic('light');
+      },
+      onGameEvent: (ev) => {
+        applyMiniGameEvent(ev, false);
       },
       onFriendRequest: (reqProfile) => {
         chat.addSystemMessage(`${reqProfile.displayName || 'Stranger'} added you as a friend! Tap the Add Friend icon to save them too.`);
@@ -324,6 +510,7 @@ export const App: React.FC = () => {
                     handleStrangerDisconnected();
                   }
                 },
+                onQualityChange: setConnectionQuality,
               });
             } catch (err) {
               console.error('[app] WebRTC initiator error:', err);
@@ -341,7 +528,7 @@ export const App: React.FC = () => {
     });
 
     callChannelRef.current = channel;
-  }, [chat, webrtc, handleOffer, handleStrangerDisconnected, settings.matchBlur, settings.adultRoom, social]);
+  }, [chat, webrtc, handleOffer, handleStrangerDisconnected, settings.matchBlur, settings.adultRoom, social, resetMiniGame, applyMiniGameEvent]);
 
   handleMatchFoundRef.current = handleMatchFound;
 
@@ -361,9 +548,11 @@ export const App: React.FC = () => {
     unlockAudio();
     setMode(chatMode);
     setConnectionStatus('searching');
+    setConnectionQuality(null);
     setRemoteStream(null);
     setPartnerProfile(null);
     setMediaError(null);
+    resetMiniGame();
     chat.clearMessages();
     webrtc.cleanup();
 
@@ -395,7 +584,7 @@ export const App: React.FC = () => {
       chat.addSystemMessage(`Failed to connect: ${msg}`);
       setConnectionStatus('idle');
     }
-  }, [settings, media, webrtc, chat, cleanupCallChannel, updateSettings, clearPendingTimers]);
+  }, [settings, media, webrtc, chat, cleanupCallChannel, updateSettings, clearPendingTimers, resetMiniGame]);
 
   startChatRef.current = startChat;
 
@@ -413,12 +602,14 @@ export const App: React.FC = () => {
     media.stopMedia();
     setRemoteStream(null);
     setPartnerProfile(null);
+    setConnectionQuality(null);
     setConnectionStatus('idle');
     setMediaError(null);
+    resetMiniGame();
     chat.addSystemMessage('You have disconnected.');
 
     trackChatEnd(currentModeRef.current);
-  }, [webrtc, media, chat, cleanupCallChannel, finalizeHistoryDuration, clearPendingTimers]);
+  }, [webrtc, media, chat, cleanupCallChannel, finalizeHistoryDuration, clearPendingTimers, resetMiniGame]);
 
   const handleNext = useCallback(async () => {
     clearPendingTimers();
@@ -437,6 +628,8 @@ export const App: React.FC = () => {
     webrtc.cleanup();
     setRemoteStream(null);
     setPartnerProfile(null);
+    setConnectionQuality(null);
+    resetMiniGame();
     setConnectionStatus('idle');
 
     trackSkipNext(currentModeRef.current);
@@ -451,7 +644,7 @@ export const App: React.FC = () => {
         }
       }, 250);
     }
-  }, [webrtc, cleanupCallChannel, finalizeHistoryDuration, clearPendingTimers]);
+  }, [webrtc, cleanupCallChannel, finalizeHistoryDuration, clearPendingTimers, resetMiniGame]);
 
   const handleFlipCamera = useCallback(() => {
     media.flipCamera((newTrack) => {
@@ -501,6 +694,7 @@ export const App: React.FC = () => {
   useEffect(() => {
     if (connectionStatus !== 'searching') {
       setSearchStep(0);
+      broadenedRef.current = false;
       return;
     }
     const timer1 = setTimeout(() => setSearchStep(1), 12000);
@@ -510,6 +704,21 @@ export const App: React.FC = () => {
       clearTimeout(timer2);
     };
   }, [connectionStatus]);
+
+  // Auto-broaden matching filters at 12s without mutating saved preferences (strictly preserves Adult Room isolation)
+  useEffect(() => {
+    if (connectionStatus !== 'searching' || searchStep !== 1 || broadenedRef.current) return;
+    broadenedRef.current = true;
+    const activeMode = currentModeRef.current;
+    if (activeMode !== 'video' && activeMode !== 'text') return;
+    const hasNarrowFilters =
+      (settings.preferredGender && settings.preferredGender !== 'any') ||
+      Boolean(settings.preferredCountries && settings.preferredCountries.length > 0) ||
+      Boolean(settings.interests && settings.interests.length > 0);
+    if (!hasNarrowFilters) return;
+    joinQueue(activeMode, { adultRoom: Boolean(settings.adultRoom) }).catch(() => {});
+    addSystemMessage('No exact filter match yet — broadened search worldwide (your saved filters stay unchanged).');
+  }, [connectionStatus, searchStep, settings.preferredGender, settings.preferredCountries, settings.interests, settings.adultRoom, addSystemMessage]);
 
   // Read PWA manifest shortcut query params (?mode=video or ?mode=text)
   useEffect(() => {
@@ -850,6 +1059,16 @@ export const App: React.FC = () => {
                     onOpenAI={() => setIsAIOpen(true)}
                     onReportStranger={() => setIsReportOpen(true)}
                     disableGlobalEsc={anyModalOpen}
+                    searchStep={searchStep}
+                    onBrowseLounge={() => { void handleStop(); navigate('/lounge'); }}
+                    miniGameState={miniGameState}
+                    miniGamePickerOpen={miniGamePickerOpen}
+                    onToggleMiniGamePicker={handleToggleMiniGamePicker}
+                    onStartMiniGame={handleStartMiniGame}
+                    onAcceptMiniGame={handleAcceptMiniGame}
+                    onMiniGameEvent={handleMiniGameSendEvent}
+                    onMiniGameLocalMove={handleMiniGameLocalMove}
+                    onCloseMiniGame={handleCloseMiniGame}
                   />
                 </div>
               ) : (
@@ -879,9 +1098,12 @@ export const App: React.FC = () => {
                       onSendReaction={(reaction) => {
                         callChannelRef.current?.sendReaction(reaction);
                         setIncomingReaction({ id: Date.now(), type: reaction });
+                        if (soundEnabledRef.current) playReactionSound(reaction);
                       }}
                       incomingReaction={incomingReaction}
                       adultRoom={Boolean(settings.adultRoom)}
+                      connectionQuality={connectionQuality}
+                      onBrowseLounge={() => { void handleStop(); navigate('/lounge'); }}
                     />
                   </div>
 
@@ -916,6 +1138,16 @@ export const App: React.FC = () => {
                       onOpenAI={() => setIsAIOpen(true)}
                       onReportStranger={() => setIsReportOpen(true)}
                       disableGlobalEsc={anyModalOpen}
+                      searchStep={searchStep}
+                      onBrowseLounge={() => { void handleStop(); navigate('/lounge'); }}
+                      miniGameState={miniGameState}
+                      miniGamePickerOpen={miniGamePickerOpen}
+                      onToggleMiniGamePicker={handleToggleMiniGamePicker}
+                      onStartMiniGame={handleStartMiniGame}
+                      onAcceptMiniGame={handleAcceptMiniGame}
+                      onMiniGameEvent={handleMiniGameSendEvent}
+                      onMiniGameLocalMove={handleMiniGameLocalMove}
+                      onCloseMiniGame={handleCloseMiniGame}
                     />
                   </div>
                 </div>

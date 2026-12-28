@@ -2,6 +2,7 @@ import type {
   IncomingInvite,
   LiveReactionType,
   LoungeUser,
+  MiniGameEvent,
   PartnerProfile,
   UserProfile,
   UserSettings,
@@ -28,6 +29,7 @@ export interface RoomEventHandlers {
   onStrangerStopTyping: () => void;
   onReceiveMessage: (text: string, msgId?: string) => void;
   onReaction?: (reaction: LiveReactionType) => void;
+  onGameEvent?: (event: MiniGameEvent) => void;
   onFriendRequest?: (profile: PartnerProfile) => void;
   onFriendAccepted?: (profile: PartnerProfile) => void;
 }
@@ -278,6 +280,15 @@ class RealtimeClient {
         break;
       }
 
+      case 'room:game': {
+        const roomId = typeof msg.roomId === 'string' ? msg.roomId : '';
+        const handler = roomId ? this.roomHandlers.get(roomId) : undefined;
+        if (msg.event && typeof msg.event === 'object') {
+          handler?.onGameEvent?.(msg.event as MiniGameEvent);
+        }
+        break;
+      }
+
       case 'friend:request': {
         const roomId = typeof msg.roomId === 'string' ? msg.roomId : '';
         const handler = roomId ? this.roomHandlers.get(roomId) : undefined;
@@ -407,6 +418,10 @@ class RealtimeClient {
 
   sendReaction(reaction: LiveReactionType): void {
     this.send({ type: 'room:reaction', reaction });
+  }
+
+  sendGameEvent(event: MiniGameEvent): void {
+    this.send({ type: 'room:game', event });
   }
 
   sendFriendRequest(): void {

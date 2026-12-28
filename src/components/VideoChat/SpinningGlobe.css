@@ -63,7 +63,7 @@
 .sg-s2 { top: 16%; right: 8%; width: 4px; height: 4px; animation-delay: 0.7s; }
 .sg-s3 { bottom: 12%; left: 16%; animation-delay: 1.4s; }
 .sg-s4 { bottom: 8%; right: 14%; animation-delay: 2.0s; }
-.sg-s5 { top: 44%; left: 4%; width: 2.5px; height: 2.5px; background: #34D399; animation-delay: 1.05s; }
+.sg-s5 { top: 44%; left: 4%; width: 2.5px; height: 2.5px; background: #FB923C; animation-delay: 1.05s; }
 
 @keyframes sg-twinkle {
   0%, 100% { opacity: 0.2; transform: scale(0.7); }
@@ -79,7 +79,7 @@
   background: radial-gradient(
     circle,
     rgba(59, 130, 246, 0.36) 0%,
-    rgba(56, 189, 248, 0.16) 46%,
+    rgba(251, 146, 60, 0.2) 48%,
     transparent 74%
   );
   animation: sg-halo-breathe 3.2s ease-in-out infinite;
@@ -293,7 +293,7 @@
 }
 
 .sg-p1 { top: 34%; left: 32%; color: #34D399; animation-delay: 0s; }
-.sg-p2 { top: 56%; right: 26%; background: #FBBF24; color: #FBBF24; box-shadow: 0 0 10px rgba(251, 191, 36, 0.9); animation-delay: 0.75s; }
+.sg-p2 { top: 56%; right: 26%; background: #FB923C; color: #FB923C; box-shadow: 0 0 10px rgba(251, 146, 60, 0.9); animation-delay: 0.75s; }
 .sg-p3 { bottom: 26%; left: 48%; background: #60A5FA; color: #60A5FA; box-shadow: 0 0 10px rgba(96, 165, 250, 0.9); animation-delay: 1.45s; }
 
 @keyframes sg-beacon {
@@ -326,7 +326,7 @@
 .sg-orbit-b {
   width: calc(var(--sg-size) * 1.56);
   height: calc(var(--sg-size) * 0.46);
-  border-color: rgba(52, 211, 153, 0.36);
+  border-color: rgba(251, 146, 60, 0.45);
   transform: rotate(19deg);
 }
 
