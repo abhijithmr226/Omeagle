@@ -39,7 +39,9 @@ export function useWebRTC() {
     const pc = manager.create(signalSender, callbacks);
     await addLocalTracks(pc, stream);
     const answer = await handleOffer(pc, offer);
-    await signalSender.sendAnswer(answer);
+    if (answer) {
+      await signalSender.sendAnswer(answer);
+    }
     void callId;
   }, []);
 

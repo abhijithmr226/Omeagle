@@ -1,5 +1,6 @@
-import { supabase } from '../lib/supabase';
+import { realtime } from './realtime';
 import { getCurrentUserId } from '../lib/auth';
+import type { LiveReactionType, PartnerProfile } from '../types/chat';
 
 export interface CallChannelCallbacks {
   onOffer: (offer: RTCSessionDescriptionInit, senderId: string) => void;
@@ -10,6 +11,9 @@ export interface CallChannelCallbacks {
   onStrangerStopTyping: () => void;
   onReceiveMessage: (text: string) => void;
   onChannelStatus?: (status: string) => void;
+  onReaction?: (reaction: LiveReactionType) => void;
+  onFriendRequest?: (profile: PartnerProfile) => void;
+  onFriendAccepted?: (profile: PartnerProfile) => void;
 }
 
 export interface CallChannel {
@@ -20,18 +24,10 @@ export interface CallChannel {
   sendTyping: () => Promise<void>;
   sendStopTyping: () => Promise<void>;
   sendMessage: (text: string) => Promise<void>;
+  sendReaction: (reaction: LiveReactionType) => void;
+  sendFriendRequest: () => void;
+  acceptFriendRequest: () => void;
   cleanup: () => void;
-}
-
-function generateUUID(): string {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID();
-  }
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
-    const r = (Math.random() * 16) | 0;
-    const v = c === 'x' ? r : (r & 0x3) | 0x8;
-    return v.toString(16);
-  });
 }
 
 export function createCallChannel(callId: string, callbacks: CallChannelCallbacks): CallChannel {
@@ -39,227 +35,81 @@ export function createCallChannel(callId: string, callbacks: CallChannelCallback
   const processedSignalIds = new Set<string>();
   const processedMessageIds = new Set<string>();
 
-  const processSignal = (type: string, data: any, senderId: string, signalId?: string) => {
-    if (senderId === userId) return;
-    if (signalId && processedSignalIds.has(signalId)) return;
-    if (signalId) processedSignalIds.add(signalId);
+  const unregister = realtime.registerRoom(callId, {
+    onOffer: (offer, senderId, signalId) => {
+      if (userId && senderId === userId) return;
+      if (signalId && processedSignalIds.has(signalId)) return;
+      if (signalId) processedSignalIds.add(signalId);
+      callbacks.onOffer(offer, senderId);
+    },
+    onAnswer: (answer, senderId, signalId) => {
+      if (userId && senderId === userId) return;
+      if (signalId && processedSignalIds.has(signalId)) return;
+      if (signalId) processedSignalIds.add(signalId);
+      callbacks.onAnswer(answer, senderId);
+    },
+    onIceCandidate: (candidate, senderId, signalId) => {
+      if (userId && senderId === userId) return;
+      if (signalId && processedSignalIds.has(signalId)) return;
+      if (signalId) processedSignalIds.add(signalId);
+      callbacks.onIceCandidate(candidate, senderId);
+    },
+    onStrangerDisconnected: () => {
+      callbacks.onStrangerDisconnected();
+    },
+    onStrangerTyping: () => {
+      callbacks.onStrangerTyping();
+    },
+    onStrangerStopTyping: () => {
+      callbacks.onStrangerStopTyping();
+    },
+    onReceiveMessage: (text, msgId) => {
+      if (msgId && processedMessageIds.has(msgId)) return;
+      if (msgId) processedMessageIds.add(msgId);
+      callbacks.onReceiveMessage(text);
+    },
+    onReaction: callbacks.onReaction,
+    onFriendRequest: callbacks.onFriendRequest,
+    onFriendAccepted: callbacks.onFriendAccepted,
+  });
 
-    if (type === 'offer') callbacks.onOffer(data, senderId);
-    else if (type === 'answer') callbacks.onAnswer(data, senderId);
-    else if (type === 'ice-candidate') callbacks.onIceCandidate(data, senderId);
-  };
-
-  const processMessage = (text: string, senderId: string, msgId?: string) => {
-    if (senderId === userId) return;
-    if (msgId && processedMessageIds.has(msgId)) return;
-    if (msgId) processedMessageIds.add(msgId);
-
-    callbacks.onReceiveMessage(text);
-  };
-
-  // 1. Setup Realtime Broadcast channel (for instant low-latency delivery)
-  const broadcastChannel = supabase.channel(`call:${callId}`);
-
-  broadcastChannel
-    .on('broadcast', { event: 'offer' }, ({ payload }) => {
-      processSignal('offer', payload.offer, payload.senderId, payload.signalId);
-    })
-    .on('broadcast', { event: 'answer' }, ({ payload }) => {
-      processSignal('answer', payload.answer, payload.senderId, payload.signalId);
-    })
-    .on('broadcast', { event: 'ice-candidate' }, ({ payload }) => {
-      processSignal('ice-candidate', payload.candidate, payload.senderId, payload.signalId);
-    })
-    .on('broadcast', { event: 'disconnect' }, ({ payload }) => {
-      if (payload.senderId !== userId) callbacks.onStrangerDisconnected();
-    })
-    .on('broadcast', { event: 'typing' }, ({ payload }) => {
-      if (payload.senderId !== userId) callbacks.onStrangerTyping();
-    })
-    .on('broadcast', { event: 'stop-typing' }, ({ payload }) => {
-      if (payload.senderId !== userId) callbacks.onStrangerStopTyping();
-    })
-    .on('broadcast', { event: 'message' }, ({ payload }) => {
-      processMessage(payload.text, payload.senderId, payload.msgId);
-    })
-    .subscribe((status) => {
-      callbacks.onChannelStatus?.(status);
-      if (status === 'SUBSCRIBED') {
-        // Fetch existing signals from DB in case broadcast was missed before subscription
-        fetchDbSignals();
-      }
-    });
-
-  // 2. Setup Realtime Postgres changes listener on 'signals' table (100% signal delivery backup)
-  const dbSignalsChannel = supabase
-    .channel(`signals:${callId}`)
-    .on(
-      'postgres_changes',
-      {
-        event: 'INSERT',
-        schema: 'public',
-        table: 'signals',
-        filter: `call_id=eq.${callId}`,
-      },
-      (payload) => {
-        const row = payload.new as { id: string; sender_id: string; type: string; data: any };
-        processSignal(row.type, row.data, row.sender_id, row.id);
-      }
-    )
-    .subscribe();
-
-  // 3. Setup Realtime Postgres changes listener on 'messages' table (100% message delivery backup)
-  const dbMessagesChannel = supabase
-    .channel(`dbmessages:${callId}`)
-    .on(
-      'postgres_changes',
-      {
-        event: 'INSERT',
-        schema: 'public',
-        table: 'messages',
-        filter: `call_id=eq.${callId}`,
-      },
-      (payload) => {
-        const row = payload.new as { id: string; sender_id: string; message: string };
-        processMessage(row.message, row.sender_id, row.id);
-      }
-    )
-    .subscribe();
-
-  // Helper to fetch existing stored signals in DB
-  const fetchDbSignals = async () => {
-    const { data, error } = await supabase
-      .from('signals')
-      .select('id, sender_id, type, data')
-      .eq('call_id', callId)
-      .order('created_at', { ascending: true });
-
-    if (!error && data) {
-      for (const row of data) {
-        processSignal(row.type, row.data, row.sender_id, row.id);
-      }
-    }
-  };
+  queueMicrotask(() => {
+    callbacks.onChannelStatus?.('SUBSCRIBED');
+  });
 
   return {
     sendOffer: async (offer: RTCSessionDescriptionInit) => {
-      const signalId = generateUUID();
-      // Broadcast immediately
-      broadcastChannel.send({
-        type: 'broadcast',
-        event: 'offer',
-        payload: { offer, senderId: userId, signalId },
-      }).catch(() => {});
-
-      // Persist to DB for guarantee
-      if (userId) {
-        supabase.from('signals').insert({
-          id: signalId,
-          call_id: callId,
-          sender_id: userId,
-          type: 'offer',
-          data: offer,
-        }).then(({ error }) => {
-          if (error) console.warn('[signaling] signals insert warning:', error.message);
-        });
-      }
+      realtime.send({ type: 'signal:offer', offer });
     },
-
     sendAnswer: async (answer: RTCSessionDescriptionInit) => {
-      const signalId = generateUUID();
-      broadcastChannel.send({
-        type: 'broadcast',
-        event: 'answer',
-        payload: { answer, senderId: userId, signalId },
-      }).catch(() => {});
-
-      if (userId) {
-        supabase.from('signals').insert({
-          id: signalId,
-          call_id: callId,
-          sender_id: userId,
-          type: 'answer',
-          data: answer,
-        }).then(({ error }) => {
-          if (error) console.warn('[signaling] signals insert warning:', error.message);
-        });
-      }
+      realtime.send({ type: 'signal:answer', answer });
     },
-
     sendIceCandidate: async (candidate: RTCIceCandidateInit) => {
-      const signalId = generateUUID();
-      broadcastChannel.send({
-        type: 'broadcast',
-        event: 'ice-candidate',
-        payload: { candidate, senderId: userId, signalId },
-      }).catch(() => {});
-
-      if (userId) {
-        supabase.from('signals').insert({
-          id: signalId,
-          call_id: callId,
-          sender_id: userId,
-          type: 'ice-candidate',
-          data: candidate,
-        }).then(({ error }) => {
-          if (error) console.warn('[signaling] signals insert warning:', error.message);
-        });
-      }
+      realtime.send({ type: 'signal:ice', candidate });
     },
-
     sendDisconnect: async () => {
-      try {
-        await broadcastChannel.send({
-          type: 'broadcast',
-          event: 'disconnect',
-          payload: { senderId: userId },
-        });
-      } catch {}
+      realtime.send({ type: 'room:leave' });
     },
-
     sendTyping: async () => {
-      await broadcastChannel.send({
-        type: 'broadcast',
-        event: 'typing',
-        payload: { senderId: userId },
-      }).catch(() => {});
+      realtime.send({ type: 'chat:typing' });
     },
-
     sendStopTyping: async () => {
-      await broadcastChannel.send({
-        type: 'broadcast',
-        event: 'stop-typing',
-        payload: { senderId: userId },
-      }).catch(() => {});
+      realtime.send({ type: 'chat:stop-typing' });
     },
-
     sendMessage: async (text: string) => {
-      const msgId = generateUUID();
-
-      // 1. Broadcast immediately for instant UI update on receiver
-      broadcastChannel.send({
-        type: 'broadcast',
-        event: 'message',
-        payload: { text, senderId: userId, msgId },
-      }).catch(() => {});
-
-      // 2. Async DB persistence backup
-      if (userId) {
-        supabase.from('messages').insert({
-          id: msgId,
-          call_id: callId,
-          sender_id: userId,
-          message: text,
-        }).then(({ error }) => {
-          if (error) console.warn('[signaling] message insert warning:', error.message);
-        });
-      }
+      realtime.send({ type: 'chat:message', text });
     },
-
+    sendReaction: (reaction: LiveReactionType) => {
+      realtime.sendReaction(reaction);
+    },
+    sendFriendRequest: () => {
+      realtime.sendFriendRequest();
+    },
+    acceptFriendRequest: () => {
+      realtime.acceptFriendRequest();
+    },
     cleanup: () => {
-      supabase.removeChannel(broadcastChannel);
-      supabase.removeChannel(dbSignalsChannel);
-      supabase.removeChannel(dbMessagesChannel);
+      unregister();
     },
   };
 }

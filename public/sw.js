@@ -1,11 +1,11 @@
 // Service Worker for Omeagle PWA & Offline Support
-const CACHE_NAME = 'omeagle-cache-v2';
+const CACHE_NAME = 'omeagle-cache-v3';
 const PRECACHE_ASSETS = [
   '/',
   '/index.html',
   '/manifest.json',
   '/favicon.png',
-  '/headerlogo.png'
+  '/omeagle-mark.svg'
 ];
 
 self.addEventListener('install', (event) => {
@@ -31,12 +31,12 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  // Only cache GET requests, ignore WebSocket / Supabase / Analytics requests
+  // Only cache GET requests, ignore API / WebSocket / Analytics requests
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (
     url.pathname.startsWith('/api/') ||
-    url.hostname.includes('supabase.co') ||
+    url.pathname === '/ws' ||
     url.hostname.includes('googletagmanager.com') ||
     url.hostname.includes('google-analytics.com')
   ) {

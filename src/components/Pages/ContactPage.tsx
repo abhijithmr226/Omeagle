@@ -6,16 +6,33 @@ interface ContactPageProps { onBack: () => void; }
 
 export const ContactPage: React.FC<ContactPageProps> = ({ onBack }) => {
   const [sent, setSent] = useState(false);
+  const [referenceId, setReferenceId] = useState('');
+  const [errorMsg, setErrorMsg] = useState('');
   const [form, setForm] = useState({ name: '', email: '', subject: '', message: '' });
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setErrorMsg('');
     setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
+    try {
+      const res = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(form),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.ok) {
+        setErrorMsg(data?.error || 'Could not submit your message. Please try again.');
+        return;
+      }
+      setReferenceId(data.referenceId || '');
       setSent(true);
-    }, 800);
+    } catch {
+      setErrorMsg('Network error while submitting your message. Please try again or reach out on GitHub.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -155,6 +172,11 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onBack }) => {
                   required
                 />
               </div>
+              {errorMsg && (
+                <div role="alert" style={{ padding: '0.7rem 0.9rem', borderRadius: 'var(--radius-md)', border: '1px solid #DC2626', background: 'rgba(220,38,38,0.08)', color: '#DC2626', fontSize: '0.88rem', fontWeight: 600 }}>
+                  {errorMsg}
+                </div>
+              )}
               <button type="submit" className="contact-submit" disabled={loading}>
                 {loading ? (
                   <span className="btn-loading">Sending…</span>
@@ -166,9 +188,13 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onBack }) => {
           ) : (
             <div className="contact-success">
               <CheckCircle size={48} />
-              <h3>Message Sent!</h3>
-              <p>Thank you for reaching out. We'll get back to you within 1–3 business days.</p>
-              <button className="contact-reset" onClick={() => { setSent(false); setForm({ name: '', email: '', subject: '', message: '' }); }}>
+              <h3>Message Logged</h3>
+              <p>
+                Your message has been received{referenceId ? <> with reference <strong>{referenceId}</strong></> : ''}.
+                For urgent bugs or direct replies, you can also open an issue on{' '}
+                <a href="https://github.com/abhijithmr226" target="_blank" rel="noreferrer" style={{ color: 'var(--brand-blue)', fontWeight: 600 }}>GitHub</a>.
+              </p>
+              <button className="contact-reset" onClick={() => { setSent(false); setReferenceId(''); setErrorMsg(''); setForm({ name: '', email: '', subject: '', message: '' }); }}>
                 Send Another Message
               </button>
             </div>

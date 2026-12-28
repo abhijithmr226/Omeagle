@@ -126,10 +126,11 @@ export const InterestTagInput: React.FC<InterestTagInputProps> = ({
         .tag-remove:hover { opacity: 1; background: rgba(0,102,255,0.1); }
         .tag-input-field { flex: 1; min-width: 80px; border: none; outline: none; background: transparent; font-size: 0.9rem; color: var(--text-primary); padding: 0.25rem 0; }
         .tag-counter { font-size: 0.7rem; color: var(--text-muted); margin-left: auto; white-space: nowrap; }
-        .tag-suggestions-dropdown { position: absolute; top: 100%; left: 0; right: 0; background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-md); box-shadow: 0 10px 25px rgba(0,0,0,0.15); z-index: 50; max-height: 160px; overflow-y: auto; margin-top: 0.25rem; }
+        .tag-suggestions-dropdown { position: absolute; top: 100%; left: 0; right: 0; background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-md); box-shadow: 0 10px 25px rgba(0,0,0,0.15); z-index: 50; max-height: 160px; overflow-y: auto; overscroll-behavior: contain; margin-top: 0.25rem; }
         .tag-suggestion-item { display: flex; align-items: center; gap: 0.5rem; width: 100%; padding: 0.5rem 0.75rem; text-align: left; font-size: 0.85rem; color: var(--text-primary); transition: background 0.15s; }
         .tag-suggestion-item:hover { background: var(--bg-surface-secondary); color: var(--brand-blue); }
-        .popular-tags-row { display: flex; align-items: center; gap: 0.5rem; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 0.2rem; }
+        .popular-tags-row { display: flex; align-items: center; gap: 0.5rem; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 0.2rem; }
+        .popular-tags-row::-webkit-scrollbar { display: none; }
         .popular-label { font-size: 0.75rem; font-weight: 600; color: var(--text-muted); white-space: nowrap; }
         .popular-chips { display: flex; gap: 0.35rem; flex-wrap: wrap; }
         .popular-chip { display: inline-flex; align-items: center; gap: 0.25rem; background: var(--bg-surface-secondary); color: var(--text-secondary); border: 1px solid var(--border-color); border-radius: var(--radius-full); padding: 0.15rem 0.5rem; font-size: 0.75rem; font-weight: 500; transition: all 0.15s; }

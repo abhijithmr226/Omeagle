@@ -26,18 +26,18 @@ export const SafetyPage: React.FC<SafetyPageProps> = ({ onBack }) => {
         <div className="safety-cards">
           <div className="safety-card">
             <Eye size={28} />
-            <h3>AI-Powered Moderation</h3>
-            <p>Real-time visual and text analysis detects inappropriate content and flags violations instantly. The system works around the clock to keep conversations safe.</p>
+            <h3>MatchBlur Privacy Shield</h3>
+            <p>Start every new video match with an optional blurred preview so you stay in control of what you see and can skip immediately if uncomfortable.</p>
           </div>
           <div className="safety-card">
             <Lock size={28} />
-            <h3>End-to-End Encryption</h3>
-            <p>All video and audio streams use WebRTC encryption. Your conversations travel directly between devices and never pass through Omeagle servers in an accessible format.</p>
+            <h3>Encrypted WebRTC</h3>
+            <p>All video and audio streams use WebRTC encryption directly between devices whenever peer-to-peer routing is available. Conversations are never recorded or stored.</p>
           </div>
           <div className="safety-card">
             <Ban size={28} />
-            <h3>Report and Block</h3>
-            <p>Immediately report any user who violates community guidelines. Block anyone to prevent future matches. These tools are available during every conversation.</p>
+            <h3>Report, Block &amp; Cooldowns</h3>
+            <p>Report any user to disconnect immediately and prevent re-matching in your session. Repeat reports from distinct users trigger an automatic 10-minute matching cooldown.</p>
           </div>
           <div className="safety-card">
             <Users size={28} />

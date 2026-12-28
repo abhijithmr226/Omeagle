@@ -152,8 +152,8 @@ export const PrivacyPage: React.FC<PrivacyPageProps> = ({ onBack }) => (
       <p>Omeagle uses the following third-party services. Each has its own privacy policy:</p>
       <ul>
         <li>
-          <strong>Supabase</strong> — Backend infrastructure for matchmaking queues and signaling.
-          Data is processed under Supabase's <a href="https://supabase.com/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.
+          <strong>In-Memory WebSocket Relay</strong> — Pairs anonymous users and relays WebRTC
+          connection handshakes in memory with zero database storage.
         </li>
         <li>
           <strong>Google STUN Servers</strong> — Used for WebRTC connection setup. See <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a>.
@@ -162,7 +162,7 @@ export const PrivacyPage: React.FC<PrivacyPageProps> = ({ onBack }) => (
           <strong>Google Analytics / GTM</strong> — Aggregate, anonymized traffic analytics. See <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a>.
         </li>
         <li>
-          <strong>Vercel</strong> — Hosting and CDN. May log standard web server request metadata. See <a href="https://vercel.com/legal/privacy-policy" target="_blank" rel="noopener noreferrer">Vercel Privacy Policy</a>.
+          <strong>Hosting &amp; CDN</strong> — Serves the web application and may log standard web server request metadata.
         </li>
       </ul>
     </section>
@@ -170,9 +170,9 @@ export const PrivacyPage: React.FC<PrivacyPageProps> = ({ onBack }) => (
     <section id="data-retention" className="policy-section">
       <h2>Data Retention</h2>
       <ul>
-        <li><strong>Session IDs</strong> — Deleted immediately when you disconnect or your session expires</li>
-        <li><strong>Connection logs</strong> — Deleted within 7 days</li>
-        <li><strong>Report data</strong> — Retained for up to 90 days for moderation review, then deleted</li>
+        <li><strong>Session IDs</strong> — Ephemeral in memory only; cleared immediately when you disconnect</li>
+        <li><strong>Messages &amp; video</strong> — Never written to a database or stored on disk</li>
+        <li><strong>Report actions</strong> — Immediately disconnect the session without storing chat transcripts</li>
         <li><strong>Analytics data</strong> — Retained by Google Analytics per their standard data retention settings (14 months by default)</li>
       </ul>
     </section>

@@ -1,4 +1,4 @@
-// Supabase Realtime broadcast event types used by signaling.ts
+// WebSocket signaling event types used by signaling.ts
 
 export interface OfferPayload {
   offer: RTCSessionDescriptionInit;

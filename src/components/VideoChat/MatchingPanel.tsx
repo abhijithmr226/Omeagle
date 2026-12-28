@@ -138,7 +138,7 @@ export const MatchingPanel: React.FC<MatchingPanelProps> = ({
       <div className="panel-card trust-card">
         <div className="trust-badge-row">
           <ShieldCheck size={16} className="text-green" />
-          <span>Real-Time AI Moderation Active</span>
+          <span>MatchBlur, Block &amp; Report Controls Active</span>
         </div>
         <div className="trust-badge-row">
           <Lock size={16} className="text-orange" />

@@ -1,194 +1,713 @@
-/* ── OmegleWeb.io Exact 2-Box Stacked Video Layout ───────────── */
+/* ── Classic Omegle-Style Video Stage ──────────────────────────────────
+   Desktop (>1024px): Two equal stacked landscape feeds (Stranger top, You bottom)
+   Tablet (701–1024px): Clean 50/50 side-by-side feeds
+   Phone (<=700px): Stranger full-width + floating You PiP (tap to swap)
+   Short Landscape (<=500px tall): Equal stacked feeds on left column
+   ─────────────────────────────────────────────────────────────────────── */
 
-.ow-videos-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+.ow-stage {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
   width: 100%;
-  max-width: 440px;
-  flex-shrink: 0;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background: transparent;
 }
 
-/* Individual Video Boxes */
-.ow-video-box {
+.ow-stage:fullscreen {
+  background: #020617;
+  padding: 12px;
+  border-radius: 0;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: 1fr;
+}
+
+.ow-video-tile {
   position: relative;
   width: 100%;
-  aspect-ratio: 4 / 3;
-  min-height: 250px;
-  background: #555555;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  background: #0b1120;
   border: 1px solid var(--border-color);
-  border-radius: 6px;
+  border-radius: var(--radius-lg);
   overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.ow-stranger-video-box {
-  background: #555555;
+.ow-remote-tile {
+  grid-row: 1;
 }
 
-.ow-local-video-box {
-  background: #000000;
+.ow-local-tile {
+  grid-row: 2;
+  cursor: pointer;
+}
+
+.ow-stage.is-swapped .ow-remote-tile {
+  grid-row: 2;
+}
+
+.ow-stage.is-swapped .ow-local-tile {
+  grid-row: 1;
 }
 
 /* Video Elements */
-.ow-video-element {
+.ow-video-el {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  background: #000000;
-  display: none;
+  object-position: center center;
+  opacity: 0;
+  transform: scale(1.04);
+  pointer-events: none;
+  transition: opacity 0.35s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.ow-video-element.active {
-  display: block;
+.ow-video-el.is-visible {
+  opacity: 1;
+  transform: scale(1);
 }
 
-.ow-video-element.is-mirrored {
-  transform: scaleX(-1);
+.ow-video-el.is-mirrored {
+  transform: scaleX(-1) scale(1.04);
 }
 
-/* Placeholders & Spinners */
-.ow-video-placeholder {
+.ow-video-el.is-mirrored.is-visible {
+  transform: scaleX(-1) scale(1);
+}
+
+/* Empty / Searching / Disconnected States */
+.ow-video-overlay-state {
+  position: relative;
+  z-index: 2;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  text-align: center;
   gap: 0.5rem;
-  color: #ffffff;
-  z-index: 2;
+  padding: 1.25rem;
+  color: #F8FAFC;
+}
+
+.ow-video-overlay-state.ow-overlay-full {
+  width: 100%;
+  height: 100%;
+  padding: 1rem;
+}
+
+.ow-video-overlay-state.is-compact {
+  padding: 0.75rem;
+  gap: 0.35rem;
+}
+
+.ow-state-icon {
+  color: #94A3B8;
+}
+
+.ow-state-title {
+  font-size: 0.98rem;
+  font-weight: 600;
+  color: #F8FAFC;
+  margin: 0;
+}
+
+.ow-state-sub {
+  font-size: 0.8rem;
+  color: #CBD5E1;
+  margin: 0;
+}
+
+.ow-state-action {
+  position: relative;
+  overflow: hidden;
+  margin-top: 0.25rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 38px;
+  padding: 0.45rem 0.95rem;
+  border-radius: var(--radius-md);
+  background: var(--brand-blue);
+  color: #FFFFFF;
+  font-size: 0.84rem;
+  font-weight: 700;
+  transition: transform 0.14s ease, background-color 0.15s ease, box-shadow 0.2s ease;
+}
+
+.ow-state-action::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    112deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.28) 50%,
+    transparent 70%
+  );
+  transform: translateX(-115%);
+  transition: transform 0.55s ease;
+  pointer-events: none;
+}
+
+.ow-state-action:hover {
+  background: var(--brand-blue-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(37, 99, 235, 0.35);
+}
+
+.ow-state-action:hover::after {
+  transform: translateX(115%);
+}
+
+.ow-state-action:active {
+  transform: scale(0.97);
+}
+
+.ow-state-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 0.2rem;
+}
+
+.ow-state-action-secondary {
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: #F8FAFC;
+}
+
+.ow-state-action-secondary:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+/* MatchBlur Privacy Shield */
+.ow-video-el.is-blurred {
+  filter: blur(28px) saturate(0.8);
+  transform: scale(1.06);
+}
+
+.ow-blur-shield {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 1.25rem;
+  text-align: center;
+  background: rgba(2, 6, 23, 0.52);
+  color: #F8FAFC;
+}
+
+/* Live Quick Reactions */
+.ow-reaction-bar {
+  position: absolute;
+  bottom: 0.55rem;
+  right: 0.65rem;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.ow-reaction-items {
+  display: flex;
+  gap: 0.3rem;
+}
+
+.ow-reaction-toggle {
+  display: none;
+}
+
+.ow-reaction-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.68);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #F8FAFC;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: transform 0.14s ease, background 0.14s ease;
+}
+
+.ow-reaction-btn:hover,
+.ow-reaction-btn.is-active {
+  background: var(--brand-blue);
+  transform: scale(1.12);
+}
+
+.ow-reaction-btn:active {
+  transform: scale(0.9);
+}
+
+.ow-floating-reaction {
+  position: absolute;
+  bottom: 3.2rem;
+  right: 1.5rem;
+  z-index: 7;
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  background: rgba(37, 99, 235, 0.92);
+  box-shadow: 0 8px 24px rgba(37, 99, 235, 0.45);
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation: ow-float-up 1.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes ow-float-up {
+  0% { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.45) rotate(-14deg); }
+  14% { opacity: 1; transform: translate3d(-6px, -8px, 0) scale(1.22) rotate(10deg); }
+  36% { opacity: 1; transform: translate3d(10px, -38px, 0) scale(1.04) rotate(-8deg); }
+  62% { opacity: 0.95; transform: translate3d(-8px, -78px, 0) scale(1.12) rotate(6deg); }
+  100% { opacity: 0; transform: translate3d(6px, -126px, 0) scale(0.88) rotate(-6deg); }
 }
 
 .ow-spinner-ring {
-  width: 46px;
-  height: 46px;
-  border: 4px solid rgba(255, 255, 255, 0.2);
-  border-top-color: #ffffff;
+  width: 40px;
+  height: 40px;
+  border: 3px solid rgba(248, 250, 252, 0.2);
+  border-top-color: #60A5FA;
   border-radius: 50%;
-  animation: ow-spin 1s linear infinite;
+  animation: ow-stage-spin 0.9s linear infinite;
 }
 
-@keyframes ow-spin {
+@keyframes ow-stage-spin {
   to { transform: rotate(360deg); }
 }
 
-.ow-idle-notice {
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: #cbd5e1;
-}
-
-.ow-cam-off-label {
-  font-size: 0.85rem;
-  color: #94a3b8;
-  font-weight: 600;
-}
-
-/* Omegle Brand Watermark */
-.ow-video-watermark {
+/* Top Scrim Bar */
+.ow-tile-top-bar {
   position: absolute;
-  bottom: 8px;
-  left: 10px;
-  font-size: 0.85rem;
-  font-weight: 800;
-  color: var(--omegle-orange);
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.55rem 0.65rem 1.15rem;
+  background: linear-gradient(to bottom, rgba(2, 6, 23, 0.72), transparent);
   pointer-events: none;
-  z-index: 5;
-  letter-spacing: -0.02em;
 }
 
-/* Flip Camera Button (Bottom Right) */
-.ow-video-flip-btn {
-  position: absolute;
-  bottom: 8px;
-  right: 10px;
-  background: rgba(0, 0, 0, 0.65);
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  color: #ffffff;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-full);
-  display: flex;
+.ow-tile-top-bar.is-compact {
+  padding: 0.45rem 0.55rem 0.9rem;
+}
+
+.ow-tile-label-group {
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  z-index: 5;
-  transition: background 0.15s;
+  gap: 0.4rem;
+  min-width: 0;
+  overflow: hidden;
 }
 
-.ow-video-flip-btn:hover {
-  background: rgba(0, 0, 0, 0.9);
-}
-
-/* Fullscreen Overlay Button */
-.ow-video-fs-btn {
-  position: absolute;
-  top: 8px;
-  right: 10px;
-  background: rgba(0, 0, 0, 0.5);
-  border: none;
-  color: #ffffff;
-  width: 30px;
-  height: 30px;
-  border-radius: var(--radius-sm);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  z-index: 5;
-  opacity: 0.8;
-  transition: opacity 0.15s;
-}
-
-.ow-video-fs-btn:hover {
-  opacity: 1;
-  background: rgba(0, 0, 0, 0.8);
-}
-
-/* Muted Pill */
-.ow-video-muted-pill {
-  position: absolute;
-  top: 8px;
-  left: 10px;
-  background: rgba(239, 68, 68, 0.85);
-  color: #ffffff;
-  padding: 0.2rem 0.55rem;
-  border-radius: var(--radius-full);
-  font-size: 0.72rem;
+.ow-tile-label {
+  font-size: 0.78rem;
   font-weight: 700;
+  color: #F8FAFC;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ow-call-timer {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: rgba(248, 250, 252, 0.88);
+  background: rgba(15, 23, 42, 0.56);
+  padding: 0.14rem 0.42rem;
+  border-radius: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.ow-room-tag {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #FFFFFF;
+  background: rgba(220, 38, 38, 0.82);
+  padding: 0.14rem 0.38rem;
+  border-radius: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.ow-tile-actions {
   display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  pointer-events: auto;
+}
+
+.ow-tile-secondary-desktop {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.ow-tile-more-wrap {
+  position: relative;
+  display: none;
+}
+
+.ow-tile-more-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 180px;
+  padding: 0.35rem;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  z-index: 20;
+}
+
+.ow-tile-more-item {
+  width: 100%;
+  min-height: 38px;
+  padding: 0.4rem 0.6rem;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #F8FAFC;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.ow-tile-more-item:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.ow-tile-more-item.is-danger {
+  color: #FCA5A5;
+}
+
+.ow-tile-icon-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-md);
+  background: rgba(15, 23, 42, 0.68);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #F8FAFC;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.ow-tile-icon-btn:hover {
+  background: rgba(15, 23, 42, 0.9);
+}
+
+.ow-tile-icon-btn.is-active {
+  background: var(--brand-blue);
+  border-color: var(--brand-blue);
+}
+
+.ow-tile-icon-btn.ow-danger-btn:hover {
+  background: #DC2626;
+  border-color: #DC2626;
+}
+
+.ow-muted-badge {
+  display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  z-index: 5;
+  padding: 0.2rem 0.45rem;
+  border-radius: var(--radius-sm);
+  background: rgba(220, 38, 38, 0.88);
+  color: #FFFFFF;
+  font-size: 0.7rem;
+  font-weight: 700;
 }
 
-/* ── Responsive Mobile Layout ─────────────────────────────── */
-@media (max-width: 900px) {
-  .ow-videos-stack {
-    max-width: 100%;
-    flex-direction: row;
+.ow-local-flip-btn {
+  position: absolute;
+  bottom: 0.55rem;
+  right: 0.55rem;
+  z-index: 6;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-full);
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.ow-local-flip-btn:hover {
+  background: rgba(15, 23, 42, 0.92);
+  transform: rotate(-35deg) scale(1.06);
+}
+
+.ow-local-flip-btn:active {
+  transform: rotate(-160deg) scale(0.92);
+}
+
+.ow-stage-watermark {
+  position: absolute;
+  bottom: 0.55rem;
+  left: 0.7rem;
+  z-index: 5;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: rgba(248, 250, 252, 0.72);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
+  pointer-events: none;
+}
+
+/* Swipe cue */
+.ow-swipe-cue {
+  position: absolute;
+  right: 0.9rem;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.5rem 0.85rem;
+  border-radius: var(--radius-md);
+  background: rgba(15, 23, 42, 0.86);
+  color: #FFFFFF;
+  font-size: 0.8rem;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+/* Tablet (701–1024px): Clean 50/50 side-by-side videos above inline chat */
+@media (max-width: 1024px) and (min-width: 701px) {
+  .ow-stage {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: 1fr;
     gap: 8px;
   }
 
-  .ow-video-box {
-    aspect-ratio: 16 / 10;
-    min-height: 160px;
-    flex: 1;
+  .ow-remote-tile {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .ow-local-tile {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .ow-stage.is-swapped .ow-remote-tile {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .ow-stage.is-swapped .ow-local-tile {
+    grid-column: 1;
+    grid-row: 1;
   }
 }
 
-@media (max-width: 540px) {
-  .ow-videos-stack {
-    flex-direction: row;
-    gap: 6px;
+/* Portrait Phone (<=700px): Stranger full-width + crisp You PiP corner */
+@media (max-width: 700px) {
+  .ow-stage {
+    display: block;
+    position: relative;
+    border-radius: 0;
+    background: #020617;
   }
 
-  .ow-video-box {
-    min-height: 140px;
+  .ow-video-tile {
+    border: none;
+    border-radius: 0;
+  }
+
+  .ow-remote-tile,
+  .ow-stage.is-swapped .ow-remote-tile {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+  }
+
+  .ow-local-tile,
+  .ow-stage.is-swapped .ow-local-tile {
+    position: absolute;
+    right: max(0.55rem, var(--safe-right));
+    bottom: 0.55rem;
+    width: clamp(74px, 21vw, 108px);
+    height: clamp(98px, 28vw, 142px);
+    border-radius: 12px;
+    border: 2px solid rgba(255, 255, 255, 0.65);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+    z-index: 10;
+  }
+
+  .ow-stage.is-swapped .ow-local-tile {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+    border: none;
+    z-index: 1;
+  }
+
+  .ow-stage.is-swapped .ow-remote-tile {
+    inset: auto;
+    right: max(0.55rem, var(--safe-right));
+    bottom: 0.55rem;
+    width: clamp(74px, 21vw, 108px);
+    height: clamp(98px, 28vw, 142px);
+    border-radius: 12px;
+    border: 2px solid rgba(255, 255, 255, 0.65);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+    z-index: 10;
+  }
+
+  .ow-tile-top-bar {
+    z-index: 12;
+  }
+
+  .ow-tile-secondary-desktop {
+    display: none;
+  }
+
+  .ow-tile-more-wrap {
+    display: inline-flex;
+  }
+
+  .ow-tile-icon-btn {
+    width: 38px;
+    height: 38px;
+  }
+
+  .ow-reaction-bar {
+    left: 0.55rem;
+    right: auto;
+    bottom: 0.55rem;
+    flex-direction: row-reverse;
+    z-index: 12;
+  }
+
+  .ow-reaction-toggle {
+    display: inline-flex;
+    width: 38px;
+    height: 38px;
+  }
+
+  .ow-reaction-items {
+    display: none;
+  }
+
+  .ow-reaction-bar.is-open .ow-reaction-items {
+    display: flex;
+  }
+
+  .ow-floating-reaction {
+    left: 0.85rem;
+    right: auto;
+    bottom: 3.35rem;
+    z-index: 13;
+  }
+
+  .ow-local-flip-btn {
+    width: 30px;
+    height: 30px;
+    bottom: 0.35rem;
+    right: 0.35rem;
+  }
+
+  .ow-stage-watermark {
+    display: none;
+  }
+}
+
+/* Portrait phone with soft keyboard open */
+@media (max-width: 700px) and (max-height: 540px) {
+  .ow-local-tile,
+  .ow-stage.is-swapped .ow-remote-tile {
+    width: 62px !important;
+    height: 82px !important;
+  }
+}
+
+/* Short Landscape Phone: keep stacked feeds cleanly on left column */
+@media (max-height: 500px) and (orientation: landscape) {
+  .ow-stage {
+    display: grid;
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 6px;
+    background: transparent;
+  }
+
+  .ow-remote-tile,
+  .ow-local-tile,
+  .ow-stage.is-swapped .ow-remote-tile,
+  .ow-stage.is-swapped .ow-local-tile {
+    position: relative !important;
+    inset: auto !important;
+    width: 100% !important;
+    height: 100% !important;
+    border-radius: var(--radius-md) !important;
+    border: 1px solid var(--border-color) !important;
+  }
+
+  .ow-remote-tile {
+    grid-row: 1;
+  }
+
+  .ow-local-tile {
+    grid-row: 2;
+  }
+
+  .ow-stage.is-swapped .ow-remote-tile {
+    grid-row: 2;
+  }
+
+  .ow-stage.is-swapped .ow-local-tile {
+    grid-row: 1;
+  }
+
+  .ow-reaction-bar,
+  .ow-stage-watermark {
+    display: none;
   }
 }

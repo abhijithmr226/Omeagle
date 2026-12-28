@@ -4,6 +4,12 @@
   "description": "Connect instantly with people worldwide using Omeagle Online. Enjoy free random video chat, anonymous conversations, and an easy way to meet new friends online.",
   "icons": [
     {
+      "src": "omeagle-mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
       "src": "favicon.png",
       "sizes": "64x64 32x32 24x24 16x16",
       "type": "image/png"
@@ -24,7 +30,7 @@
   "start_url": "/",
   "scope": "/",
   "background_color": "#ffffff",
-  "theme_color": "#0066ff",
+  "theme_color": "#2563EB",
   "display": "standalone",
   "orientation": "portrait",
   "categories": ["social", "communication"],

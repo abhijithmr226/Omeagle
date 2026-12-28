@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Shield, AlertTriangle } from 'lucide-react';
+import { lockBodyScroll } from '../../lib/scrollLock';
 
 interface AgeGateModalProps {
   onConfirm: () => void;
@@ -9,14 +10,7 @@ export const AgeGateModal: React.FC<AgeGateModalProps> = ({ onConfirm }) => {
   const [denied, setDenied] = useState(false);
 
   useEffect(() => {
-    document.body.style.overflow = 'hidden';
-    document.body.style.position = 'fixed';
-    document.body.style.width = '100%';
-    return () => {
-      document.body.style.overflow = '';
-      document.body.style.position = '';
-      document.body.style.width = '';
-    };
+    return lockBodyScroll();
   }, []);
 
   return (
@@ -63,7 +57,8 @@ export const AgeGateModal: React.FC<AgeGateModalProps> = ({ onConfirm }) => {
           border-radius: var(--radius-xl); padding: 2rem 1.5rem;
           max-width: 440px; width: 100%; text-align: center;
           box-shadow: 0 25px 60px rgba(0, 0, 0, 0.5);
-          max-height: 90vh; overflow-y: auto;
+          max-height: 90dvh; overflow-y: auto;
+          overscroll-behavior: contain;
           -webkit-overflow-scrolling: touch;
         }
         .age-gate-icon {
@@ -122,7 +117,7 @@ export const AgeGateModal: React.FC<AgeGateModalProps> = ({ onConfirm }) => {
           .age-gate-modal {
             border-radius: var(--radius-xl) var(--radius-xl) 0 0;
             padding: 2rem 1.25rem calc(1.5rem + env(safe-area-inset-bottom, 0px));
-            max-height: 85vh;
+            max-height: 88dvh;
             width: 100%;
           }
           .age-gate-icon { width: 64px; height: 64px; margin-bottom: 1rem; }

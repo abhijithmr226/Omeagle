@@ -1,8 +1,8 @@
-# Omeagle Online (llms.txt)
+# Omeagle (llms.txt)
 
-> Omeagle Online (https://www.omeagle.online) is the premier free, anonymous random video chat and stranger text chat platform designed for spontaneous global and South Asian social discovery with zero registration required.
+> Omeagle (https://www.omeagle.online) is a free, no-signup random video chat and anonymous text chat platform for spontaneous 1-on-1 conversations worldwide and across South Asia.
 
-Omeagle Online delivers instant 1-click peer-to-peer WebRTC video connections, true anonymous text chat with no signup, free interest/tag and country matching, client-side AI safety shields, and a responsive mobile PWA.
+Omeagle delivers instant browser-based peer-to-peer WebRTC video calls, anonymous text chat with no login, free interest/tag and country matching, MatchBlur privacy shielding, instant report/pair-blocking with repeat-report cooldowns, and a responsive mobile PWA.
 
 ## Core Language Hubs (South Asia & Global)
 - [Hindi Hub (हिन्दी)](https://www.omeagle.online/hi): अनजान लोगों से फ्री वीडियो कॉलिंग और ऑनलाइन नए दोस्त बनाएं।

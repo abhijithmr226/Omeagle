@@ -1,0 +1,439 @@
+/* ── SpinningGlobe — Pure CSS 3D-feel Wireframe Globe & Orbiting Flags ── */
+
+.sg-wrap {
+  --sg-size: 92px;
+  --sg-speed: 6s;
+  --sg-orbit-speed: 9s;
+  position: relative;
+  width: calc(var(--sg-size) * 1.58);
+  height: calc(var(--sg-size) * 1.28);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+.sg-wrap.is-sm {
+  --sg-size: 52px;
+}
+
+.sg-wrap.is-md {
+  --sg-size: 86px;
+}
+
+.sg-wrap.is-lg {
+  --sg-size: 116px;
+}
+
+.sg-wrap.is-idle {
+  --sg-speed: 11s;
+  --sg-orbit-speed: 14s;
+  animation: sg-float 4.8s ease-in-out infinite;
+}
+
+.sg-wrap.is-searching {
+  --sg-speed: 4.2s;
+  --sg-orbit-speed: 6.8s;
+}
+
+.sg-wrap.is-locking {
+  --sg-speed: 1.5s;
+  --sg-orbit-speed: 2.4s;
+}
+
+@keyframes sg-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+/* Twinkling background stars */
+.sg-star {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(147, 197, 253, 0.9);
+  box-shadow: 0 0 6px rgba(147, 197, 253, 0.7);
+  animation: sg-twinkle 2.6s ease-in-out infinite;
+}
+
+.sg-s1 { top: 6%; left: 10%; animation-delay: 0s; }
+.sg-s2 { top: 16%; right: 8%; width: 4px; height: 4px; animation-delay: 0.7s; }
+.sg-s3 { bottom: 12%; left: 16%; animation-delay: 1.4s; }
+.sg-s4 { bottom: 8%; right: 14%; animation-delay: 2.0s; }
+.sg-s5 { top: 44%; left: 4%; width: 2.5px; height: 2.5px; background: #34D399; animation-delay: 1.05s; }
+
+@keyframes sg-twinkle {
+  0%, 100% { opacity: 0.2; transform: scale(0.7); }
+  50% { opacity: 1; transform: scale(1.3); }
+}
+
+/* Soft Atmospheric Halo */
+.sg-halo {
+  position: absolute;
+  width: calc(var(--sg-size) * 1.36);
+  height: calc(var(--sg-size) * 1.36);
+  border-radius: 999px;
+  background: radial-gradient(
+    circle,
+    rgba(59, 130, 246, 0.36) 0%,
+    rgba(56, 189, 248, 0.16) 46%,
+    transparent 74%
+  );
+  animation: sg-halo-breathe 3.2s ease-in-out infinite;
+}
+
+.sg-wrap.is-locking .sg-halo {
+  background: radial-gradient(
+    circle,
+    rgba(16, 185, 129, 0.5) 0%,
+    rgba(59, 130, 246, 0.24) 48%,
+    transparent 74%
+  );
+}
+
+@keyframes sg-halo-breathe {
+  0%, 100% { transform: scale(0.94); opacity: 0.75; }
+  50% { transform: scale(1.12); opacity: 1; }
+}
+
+/* Subtle Outer Polar Ring */
+.sg-polar-ring {
+  position: absolute;
+  width: calc(var(--sg-size) * 1.18);
+  height: calc(var(--sg-size) * 1.18);
+  border-radius: 999px;
+  border: 1px dashed rgba(96, 165, 250, 0.28);
+  animation: sg-icon-spin 22s linear infinite reverse;
+}
+
+.sg-wrap.is-locking .sg-polar-ring {
+  border-color: rgba(52, 211, 153, 0.55);
+  animation-duration: 6s;
+}
+
+/* Core Sphere */
+.sg-sphere {
+  position: relative;
+  z-index: 2;
+  width: var(--sg-size);
+  height: var(--sg-size);
+  border-radius: 999px;
+  overflow: hidden;
+  background: radial-gradient(
+    circle at 30% 26%,
+    rgba(96, 165, 250, 0.54) 0%,
+    rgba(37, 99, 235, 0.3) 44%,
+    rgba(15, 23, 42, 0.94) 100%
+  );
+  border: 1.5px solid rgba(147, 197, 253, 0.65);
+  box-shadow:
+    inset 0 0 22px rgba(96, 165, 250, 0.38),
+    0 0 28px rgba(37, 99, 235, 0.38);
+}
+
+.sg-wrap.is-locking .sg-sphere {
+  border-color: rgba(52, 211, 153, 0.9);
+  box-shadow:
+    inset 0 0 24px rgba(52, 211, 153, 0.45),
+    0 0 34px rgba(16, 185, 129, 0.5);
+}
+
+/* Sweeping Conic Radar Scan Beam */
+.sg-radar-sweep {
+  position: absolute;
+  inset: -12%;
+  border-radius: 999px;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    transparent 285deg,
+    rgba(56, 189, 248, 0.14) 330deg,
+    rgba(96, 165, 250, 0.45) 360deg
+  );
+  animation: sg-icon-spin var(--sg-speed) linear infinite;
+  opacity: 0.72;
+}
+
+.sg-wrap.is-locking .sg-radar-sweep {
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    transparent 265deg,
+    rgba(52, 211, 153, 0.18) 320deg,
+    rgba(52, 211, 153, 0.58) 360deg
+  );
+  opacity: 0.95;
+}
+
+/* Great-Circle Signal Flight Arcs */
+.sg-arcs {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.sg-arc {
+  stroke-dasharray: 28 72;
+  stroke-dashoffset: 100;
+  animation: sg-arc-flow 2.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+.sg-arc-2 {
+  stroke-dasharray: 22 78;
+  animation-duration: 3.3s;
+  animation-delay: -1.1s;
+}
+
+.sg-arc-3 {
+  stroke-dasharray: 24 76;
+  animation-duration: 3.8s;
+  animation-delay: -2.0s;
+}
+
+.sg-wrap.is-locking .sg-arc {
+  animation-duration: 1.15s;
+}
+
+@keyframes sg-arc-flow {
+  0% { stroke-dashoffset: 100; opacity: 0.15; }
+  45% { opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 0.15; }
+}
+
+/* Rotating Longitude Meridians (3D spin illusion) */
+.sg-meridian {
+  position: absolute;
+  top: -1px;
+  bottom: -1px;
+  left: 50%;
+  width: 100%;
+  margin-left: -50%;
+  border-radius: 999px;
+  border: 1px solid rgba(147, 197, 253, 0.42);
+  transform-origin: center center;
+  animation: sg-spin-meridian var(--sg-speed) linear infinite;
+}
+
+.sg-m1 { animation-delay: 0s; }
+.sg-m2 { animation-delay: calc(var(--sg-speed) * -0.25); }
+.sg-m3 { animation-delay: calc(var(--sg-speed) * -0.5); }
+.sg-m4 { animation-delay: calc(var(--sg-speed) * -0.75); }
+
+@keyframes sg-spin-meridian {
+  0% { transform: scaleX(0.04); opacity: 0.25; }
+  25% { transform: scaleX(0.55); opacity: 0.72; }
+  50% { transform: scaleX(1); opacity: 0.55; }
+  75% { transform: scaleX(0.55); opacity: 0.72; }
+  100% { transform: scaleX(0.04); opacity: 0.25; }
+}
+
+/* Latitude Lines */
+.sg-lat,
+.sg-equator {
+  position: absolute;
+  left: -4%;
+  right: -4%;
+  border-radius: 999px;
+  border-top: 1px solid rgba(147, 197, 253, 0.35);
+}
+
+.sg-l1 {
+  top: 24%;
+  height: 18%;
+}
+
+.sg-l2 {
+  bottom: 24%;
+  height: 18%;
+  border-top: none;
+  border-bottom: 1px solid rgba(147, 197, 253, 0.35);
+}
+
+.sg-equator {
+  top: 50%;
+  height: 0;
+  border-top: 1.5px solid rgba(125, 211, 252, 0.78);
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.6);
+}
+
+/* Glossy Highlight */
+.sg-shine {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: radial-gradient(circle at 28% 22%, rgba(255, 255, 255, 0.42), transparent 46%);
+}
+
+/* Surface Beacon Pings */
+.sg-ping {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: #34D399;
+  box-shadow: 0 0 10px rgba(52, 211, 153, 0.95);
+  animation: sg-beacon 2.2s ease-in-out infinite;
+}
+
+.sg-ping::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  color: inherit;
+  opacity: 0;
+  animation: sg-ping-ring 2.2s ease-out infinite;
+}
+
+.sg-p1 { top: 34%; left: 32%; color: #34D399; animation-delay: 0s; }
+.sg-p2 { top: 56%; right: 26%; background: #FBBF24; color: #FBBF24; box-shadow: 0 0 10px rgba(251, 191, 36, 0.9); animation-delay: 0.75s; }
+.sg-p3 { bottom: 26%; left: 48%; background: #60A5FA; color: #60A5FA; box-shadow: 0 0 10px rgba(96, 165, 250, 0.9); animation-delay: 1.45s; }
+
+@keyframes sg-beacon {
+  0%, 100% { transform: scale(0.75); opacity: 0.5; }
+  45% { transform: scale(1.38); opacity: 1; }
+}
+
+@keyframes sg-ping-ring {
+  0% { transform: scale(0.5); opacity: 0.85; }
+  100% { transform: scale(2.2); opacity: 0; }
+}
+
+/* Tilted Orbital Rings Carrying Flag Satellites */
+.sg-orbit {
+  position: absolute;
+  z-index: 3;
+  width: calc(var(--sg-size) * 1.48);
+  height: calc(var(--sg-size) * 0.56);
+  border-radius: 999px;
+  border: 1px dashed rgba(147, 197, 253, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sg-orbit-a {
+  transform: rotate(-16deg);
+}
+
+.sg-orbit-b {
+  width: calc(var(--sg-size) * 1.56);
+  height: calc(var(--sg-size) * 0.46);
+  border-color: rgba(52, 211, 153, 0.36);
+  transform: rotate(19deg);
+}
+
+.sg-orbit-spinner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.sg-sat {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  will-change: transform, opacity;
+  animation: sg-flag-orbit var(--sg-orbit-speed) linear infinite;
+  animation-delay: calc(var(--sat-i) * (var(--sg-orbit-speed) / -3));
+}
+
+.sg-orbit-spinner.is-reverse .sg-sat {
+  animation-direction: reverse;
+  animation-duration: calc(var(--sg-orbit-speed) * 1.18);
+}
+
+.sg-sat-inner {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin-left: -12px;
+  margin-top: -12px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  box-shadow: 0 4px 12px rgba(2, 6, 23, 0.5), 0 0 10px rgba(96, 165, 250, 0.25);
+  font-size: 0.9rem;
+  line-height: 1;
+}
+
+.sg-wrap.is-sm .sg-sat-inner {
+  width: 18px;
+  height: 18px;
+  margin-left: -9px;
+  margin-top: -9px;
+  font-size: 0.68rem;
+}
+
+/* Smooth elliptical orbit around sphere */
+@keyframes sg-flag-orbit {
+  0% {
+    transform: translate3d(calc(var(--sg-size) * 0.72), 0px, 0) scale(0.95);
+    opacity: 0.92;
+  }
+  25% {
+    transform: translate3d(0px, calc(var(--sg-size) * 0.27), 0) scale(1.18);
+    opacity: 1;
+  }
+  50% {
+    transform: translate3d(calc(var(--sg-size) * -0.72), 0px, 0) scale(0.88);
+    opacity: 0.8;
+  }
+  75% {
+    transform: translate3d(0px, calc(var(--sg-size) * -0.27), 0) scale(0.62);
+    opacity: 0.28;
+  }
+  100% {
+    transform: translate3d(calc(var(--sg-size) * 0.72), 0px, 0) scale(0.95);
+    opacity: 0.92;
+  }
+}
+
+/* Compact inline globe accent for LandingPage kicker */
+.ow-kicker-globe {
+  display: inline-block;
+  color: var(--brand-blue);
+  vertical-align: -2px;
+  margin-right: 0.3rem;
+  animation: sg-icon-spin 12s linear infinite;
+}
+
+@keyframes sg-icon-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 700px) {
+  .sg-wrap.is-lg {
+    --sg-size: 80px;
+  }
+  .sg-wrap.is-md {
+    --sg-size: 64px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sg-wrap.is-idle,
+  .sg-star,
+  .sg-halo,
+  .sg-polar-ring,
+  .sg-radar-sweep,
+  .sg-arc,
+  .sg-meridian,
+  .sg-ping,
+  .sg-ping::after,
+  .sg-sat,
+  .ow-kicker-globe {
+    animation: none !important;
+  }
+}

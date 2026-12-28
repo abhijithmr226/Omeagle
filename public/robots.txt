@@ -12,6 +12,7 @@ Allow: /pa
 Allow: /ur
 Allow: /ne
 Allow: /si
+Allow: /ar
 Allow: /compare/
 Allow: /tag/
 Allow: /sitemaps/

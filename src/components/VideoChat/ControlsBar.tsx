@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import {
   Video,
   VideoOff,
@@ -7,10 +7,9 @@ import {
   MicOff,
   Settings,
   SlidersHorizontal,
-  Camera,
-  SkipForward,
-  MessageCircle,
-  RefreshCw
+  RotateCcw,
+  Sparkles,
+  SkipForward
 } from 'lucide-react';
 import type { ConnectionStatus } from '../../types/chat';
 import './ControlsBar.css';
@@ -27,8 +26,6 @@ export interface ControlsBarProps {
   onOpenSettings: () => void;
   onOpenPrefs?: () => void;
   onFlipCamera?: () => void;
-  mobileChatOpen?: boolean;
-  onToggleChat?: () => void;
   onOpenAI?: () => void;
 }
 
@@ -44,161 +41,123 @@ export const ControlsBar: React.FC<ControlsBarProps> = React.memo(({
   onOpenSettings,
   onOpenPrefs,
   onFlipCamera,
-  mobileChatOpen,
-  onToggleChat,
   onOpenAI
 }) => {
   const isConnected = connectionStatus === 'connected';
   const isSearching = connectionStatus === 'searching' || connectionStatus === 'connecting';
 
-  // Hero Button Render Info
-  const heroButtonInfo = useMemo(() => {
-    if (isConnected) {
-      return {
-        label: 'NEXT ◄',
-        icon: <SkipForward size={20} fill="currentColor" />,
-        className: 'is-connected'
-      };
-    } else if (isSearching) {
-      return {
-        label: 'SEARCHING…',
-        icon: <RefreshCw size={20} className="spin-hero-icon" />,
-        className: 'is-searching'
-      };
-    } else {
-      return {
-        label: 'START',
-        icon: <Video size={20} />,
-        className: 'is-idle'
-      };
-    }
-  }, [isConnected, isSearching]);
-
   return (
-    <div className="azar-controls-root" role="region" aria-label="Video Call Controls">
-      <div className="azar-glass-bar">
-        {/* 1. Camera Flip (Front/Back) */}
+    <div className="ow-controls-wrap" role="region" aria-label="Video call controls">
+      <div className="ow-controls-bar">
         <button
-          className="azar-action-btn"
-          onClick={() => onFlipCamera?.()}
-          disabled={!onFlipCamera}
-          title="Flip Camera"
-          aria-label="Flip Camera Front/Back"
-        >
-          <div className="azar-circle-btn">
-            <Camera size={19} />
-          </div>
-          <span className="azar-action-label">Flip</span>
-        </button>
-
-        {/* 2. Camera Toggle (On/Off) */}
-        <button
-          className={`azar-action-btn ${isVideoOff ? 'active-video-off' : ''}`}
-          onClick={onToggleVideo}
-          title={isVideoOff ? 'Turn Camera On' : 'Turn Camera Off'}
-          aria-label="Toggle Camera On or Off"
-          aria-pressed={isVideoOff}
-        >
-          <div className="azar-circle-btn">
-            {isVideoOff ? <VideoOff size={19} className="red-icon" /> : <Video size={19} />}
-          </div>
-          <span className="azar-action-label">{isVideoOff ? 'Camera Off' : 'Camera On'}</span>
-        </button>
-
-        {/* 3. Mic Mute / Unmute */}
-        <button
-          className={`azar-action-btn ${isMuted ? 'active-muted' : ''}`}
+          type="button"
+          className={`ow-ctrl-btn ${isMuted ? 'is-danger' : ''}`}
           onClick={onToggleMute}
-          title={isMuted ? 'Unmute Microphone' : 'Mute Microphone'}
-          aria-label="Toggle Microphone Mute State"
+          title={isMuted ? 'Unmute microphone (M)' : 'Mute microphone (M)'}
+          aria-label={isMuted ? 'Unmute microphone' : 'Mute microphone'}
           aria-pressed={isMuted}
         >
-          <div className="azar-circle-btn">
-            {isMuted ? <MicOff size={19} className="red-icon" /> : <Mic size={19} />}
-          </div>
-          <span className="azar-action-label">{isMuted ? 'Unmute' : 'Mute'}</span>
+          {isMuted ? <MicOff size={17} /> : <Mic size={17} />}
+          <span className="ow-ctrl-label">{isMuted ? 'Unmute' : 'Mute'}</span>
         </button>
 
-        {/* 4. AI Icebreakers & Translation (Purple Accent) */}
         <button
-          className="azar-action-btn btn-ai-sparkle"
-          onClick={onOpenAI}
-          title="AI Icebreakers & Translation Help"
-          aria-label="AI Icebreakers and Translation Help"
+          type="button"
+          className={`ow-ctrl-btn ${isVideoOff ? 'is-danger' : ''}`}
+          onClick={onToggleVideo}
+          title={isVideoOff ? 'Turn camera on (V)' : 'Turn camera off (V)'}
+          aria-label={isVideoOff ? 'Turn camera on' : 'Turn camera off'}
+          aria-pressed={isVideoOff}
         >
-          <div className="azar-circle-btn circle-ai">
-            <span style={{ fontSize: '1.05rem' }}>✨</span>
-          </div>
-          <span className="azar-action-label text-purple">AI Help</span>
+          {isVideoOff ? <VideoOff size={17} /> : <Video size={17} />}
+          <span className="ow-ctrl-label">{isVideoOff ? 'Cam Off' : 'Cam'}</span>
         </button>
 
-        {/* 5. Hero Action Button (START ➔ SEARCHING... ➔ NEXT ◄) */}
-        <button
-          className={`azar-hero-next-btn ${heroButtonInfo.className}`}
-          onClick={isConnected ? onNext : onStart}
-          title={isConnected ? 'Next Match (Swipe Left or press N)' : isSearching ? 'Searching Live Queue' : 'Start Matching'}
-          aria-label={heroButtonInfo.label}
-        >
-          <div className="azar-hero-content">
-            {heroButtonInfo.icon}
-            <span className="azar-hero-text">{heroButtonInfo.label}</span>
-          </div>
-        </button>
-
-        {/* 6. Chat Toggle */}
-        <button
-          className={`azar-action-btn ${mobileChatOpen ? 'active-chat' : ''}`}
-          onClick={onToggleChat}
-          title="Toggle Text Chat Drawer"
-          aria-label="Toggle Text Chat Drawer"
-          aria-pressed={!!mobileChatOpen}
-        >
-          <div className="azar-circle-btn">
-            <MessageCircle size={19} />
-          </div>
-          <span className="azar-action-label">Chat</span>
-        </button>
-
-        {/* 7. Dedicated Stop / End Call */}
-        {(isConnected || isSearching) && (
+        {onFlipCamera && (
           <button
-            className="azar-action-btn"
-            onClick={onStop}
-            title="End Video Chat"
-            aria-label="End Video Chat"
+            type="button"
+            className="ow-ctrl-btn"
+            onClick={onFlipCamera}
+            title="Switch front or back camera"
+            aria-label="Switch camera"
           >
-            <div className="azar-circle-btn circle-stop">
-              <Square size={16} fill="#fff" color="#fff" />
-            </div>
-            <span className="azar-action-label text-red">End</span>
+            <RotateCcw size={16} />
+            <span className="ow-ctrl-label">Flip</span>
           </button>
         )}
 
-        {/* 8. Dedicated Match Filter Preferences */}
+        {onOpenAI && (
+          <button
+            type="button"
+            className="ow-ctrl-btn ow-ctrl-optional-sm"
+            onClick={onOpenAI}
+            title="Icebreakers, mini-games & translations"
+            aria-label="Open icebreakers and games"
+          >
+            <Sparkles size={16} />
+            <span className="ow-ctrl-label">Sparks</span>
+          </button>
+        )}
+
         <button
-          className="azar-action-btn"
+          type="button"
+          className="ow-ctrl-btn"
           onClick={() => (onOpenPrefs ? onOpenPrefs() : onOpenSettings())}
-          title="Matching Filters (Gender, Country, Interests)"
-          aria-label="Matching Filters"
+          title="Matching filters"
+          aria-label="Matching filters"
         >
-          <div className="azar-circle-btn">
-            <SlidersHorizontal size={19} />
-          </div>
-          <span className="azar-action-label">Filter</span>
+          <SlidersHorizontal size={16} />
+          <span className="ow-ctrl-label">Filters</span>
         </button>
 
-        {/* 9. AV Settings */}
         <button
-          className="azar-action-btn"
+          type="button"
+          className="ow-ctrl-btn ow-ctrl-desktop-only"
           onClick={onOpenSettings}
-          title="Camera & Microphone Settings"
-          aria-label="Camera and Microphone Settings"
+          title="Camera & microphone settings"
+          aria-label="Device settings"
         >
-          <div className="azar-circle-btn">
-            <Settings size={19} />
-          </div>
-          <span className="azar-action-label">Settings</span>
+          <Settings size={16} />
+          <span className="ow-ctrl-label">Devices</span>
         </button>
+
+        <div className="ow-ctrl-spacer" />
+
+        {isConnected || isSearching ? (
+          <>
+            <button
+              type="button"
+              className="ow-ctrl-btn ow-ctrl-next"
+              onClick={onNext}
+              title="Skip immediately to next stranger"
+              aria-label="Next stranger"
+            >
+              <SkipForward size={16} />
+              <span className="ow-ctrl-label">Next</span>
+            </button>
+            <button
+              type="button"
+              className="ow-ctrl-btn is-stop"
+              onClick={onStop}
+              title="End chat"
+              aria-label="End chat"
+            >
+              <Square size={13} fill="currentColor" />
+              <span className="ow-ctrl-label">End</span>
+            </button>
+          </>
+        ) : (
+          <button
+            type="button"
+            className="ow-ctrl-btn is-start"
+            onClick={onStart}
+            title="Start random video chat"
+            aria-label="Start video chat"
+          >
+            <Video size={16} />
+            <span className="ow-ctrl-label">Start</span>
+          </button>
+        )}
       </div>
     </div>
   );

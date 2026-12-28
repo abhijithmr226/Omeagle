@@ -2,12 +2,18 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { SafetyPage } from '../components/Pages/SafetyPage';
 import { usePageMeta } from '../hooks/usePageMeta';
+import { SITE_URL, STATIC_PAGE_SEO } from '../data/seoPages';
 
 export const Safety: React.FC = () => {
   const navigate = useNavigate();
-  usePageMeta(
-    'Safety Guide — How to Stay Safe on Omeagle | Random Video Chat Safety Tips',
-    'Learn how to stay safe while video chatting with strangers on Omeagle. AI moderation, WebRTC encryption, report & block tools, and 10 essential safety tips for 2026.'
-  );
+  const meta = STATIC_PAGE_SEO['/safety'];
+  usePageMeta(meta.title, meta.description, {
+    canonicalPath: '/safety',
+    keywords: meta.keywords,
+    breadcrumbs: [
+      { name: 'Home', url: `${SITE_URL}/` },
+      { name: 'Safety Center', url: `${SITE_URL}/safety` },
+    ],
+  });
   return <SafetyPage onBack={() => navigate(-1)} />;
 };

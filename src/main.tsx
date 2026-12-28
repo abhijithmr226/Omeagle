@@ -1,7 +1,6 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
-import { SupabaseProvider } from './contexts/SupabaseContext';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { SettingsProvider } from './contexts/SettingsContext';
 import { App } from './App';
@@ -14,22 +13,16 @@ const appJsx = (
   <React.StrictMode>
     <ErrorBoundary>
       <BrowserRouter>
-        <SupabaseProvider>
-          <ThemeProvider>
-            <SettingsProvider>
-              <App />
-            </SettingsProvider>
-          </ThemeProvider>
-        </SupabaseProvider>
+        <ThemeProvider>
+          <SettingsProvider>
+            <App />
+          </SettingsProvider>
+        </ThemeProvider>
       </BrowserRouter>
     </ErrorBoundary>
   </React.StrictMode>
 );
 
-// react-snap prerenders HTML at build time; use hydrateRoot when prerendered
-// content is detected, otherwise use createRoot for normal dev/preview
-if (root.hasChildNodes()) {
-  ReactDOM.hydrateRoot(root, appJsx);
-} else {
-  ReactDOM.createRoot(root).render(appJsx);
-}
+// Always mount with createRoot so static SEO fallback HTML inside #root is
+// cleanly replaced without triggering React hydration mismatch errors
+ReactDOM.createRoot(root).render(appJsx);

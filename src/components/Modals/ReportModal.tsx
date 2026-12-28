@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Flag, ShieldAlert, CheckCircle2, X } from 'lucide-react';
+import { lockBodyScroll } from '../../lib/scrollLock';
 
 interface ReportModalProps {
   isOpen: boolean;
@@ -19,6 +20,11 @@ export const ReportModal: React.FC<ReportModalProps> = ({ isOpen, onClose, onSub
   const [selectedReason, setSelectedReason] = useState<string>('');
   const [details, setDetails] = useState<string>('');
   const [submitted, setSubmitted] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    return lockBodyScroll();
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -102,12 +108,17 @@ export const ReportModal: React.FC<ReportModalProps> = ({ isOpen, onClose, onSub
       <style>{`
         .modal-backdrop {
           position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65);
-          backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center;
-          z-index: 999; padding: 1rem; animation: fadeIn 0.2s ease-out;
+          backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+          display: flex; align-items: center; justify-content: center;
+          z-index: 1000; padding: max(1rem, var(--safe-top)) max(1rem, var(--safe-right)) max(1rem, var(--safe-bottom)) max(1rem, var(--safe-left));
+          animation: fadeIn 0.2s ease-out;
+          overscroll-behavior: contain;
         }
         .report-modal {
           background: var(--bg-surface); border: 1px solid var(--border-color);
-          border-radius: var(--radius-lg); width: 100%; max-width: 480px; padding: 1.5rem;
+          border-radius: var(--radius-lg); width: 100%; max-width: 480px;
+          max-height: 90dvh; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+          padding: 1.5rem;
           box-shadow: 0 20px 40px rgba(0,0,0,0.3); color: var(--text-primary);
         }
         .modal-header {

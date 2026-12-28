@@ -52,6 +52,6 @@ const server = http.createServer((req, res) => {
   });
 });
 
-server.listen(PORT, () => {
-  console.log(`Omeagle server running on port ${PORT}`);
+server.listen(PORT, '0.0.0.0', () => {
+  console.log(`Omeagle server running on http://0.0.0.0:${PORT}`);
 });

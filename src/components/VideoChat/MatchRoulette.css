@@ -1,0 +1,665 @@
+/* ── MatchRoulette — Smooth Flag Roulette & Country Lock-On ──────────── */
+
+.mr-root {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.9rem;
+  width: 100%;
+  max-width: 100%;
+  padding: 1.25rem 0.75rem;
+  text-align: center;
+  overflow: hidden;
+}
+
+.mr-root.is-compact {
+  gap: 0.55rem;
+  padding: 0.85rem 0.5rem;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface-secondary);
+  border: 1px solid var(--border-color);
+  margin: 0.25rem 0;
+}
+
+/* Expanding Radar Pulse Rings */
+.mr-radar {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.mr-radar-ring {
+  position: absolute;
+  width: 108px;
+  height: 108px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(96, 165, 250, 0.42);
+  animation: mr-radar-pulse 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.mr-radar-ring.is-second {
+  animation-delay: 1.2s;
+}
+
+.mr-root.is-compact .mr-radar-ring {
+  width: 72px;
+  height: 72px;
+  border-color: rgba(37, 99, 235, 0.25);
+}
+
+@keyframes mr-radar-pulse {
+  0% {
+    opacity: 0.75;
+    transform: scale(0.65);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.15);
+  }
+}
+
+/* Flag Reel Window */
+.mr-reel-shell {
+  position: relative;
+  width: min(360px, 94%);
+  height: 78px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mr-root.is-compact .mr-reel-shell {
+  width: min(320px, 100%);
+  height: 56px;
+}
+
+.mr-reel-viewport {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 16px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 18%, #000 82%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 18%, #000 82%, transparent 100%);
+}
+
+.mr-root.is-compact .mr-reel-viewport {
+  background: var(--bg-surface);
+  border-color: var(--border-color);
+}
+
+.mr-reel-sheen {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(
+    108deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.14) 48%,
+    rgba(96, 165, 250, 0.22) 52%,
+    transparent 68%
+  );
+  transform: translateX(-110%);
+  animation: mr-reel-sheen-sweep 2.8s ease-in-out infinite;
+}
+
+.mr-reel-shell.is-locking .mr-reel-sheen {
+  animation-duration: 1.15s;
+}
+
+@keyframes mr-reel-sheen-sweep {
+  0% { transform: translateX(-110%); }
+  65%, 100% { transform: translateX(110%); }
+}
+
+.mr-reel-track {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  width: max-content;
+  will-change: transform;
+  animation: mr-reel-spin 11s linear infinite;
+}
+
+.mr-reel-track.is-locking {
+  animation-duration: 2.2s;
+}
+
+@keyframes mr-reel-spin {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.mr-flag-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 68px;
+  height: 100%;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.mr-root.is-compact .mr-flag-slot {
+  width: 52px;
+}
+
+.mr-flag-emoji {
+  font-size: 1.95rem;
+  line-height: 1;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.25));
+}
+
+.mr-root.is-compact .mr-flag-emoji {
+  font-size: 1.55rem;
+}
+
+.mr-flag-code {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: rgba(248, 250, 252, 0.72);
+}
+
+/* Center Lock-On Reticle */
+.mr-target-frame {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  left: 50%;
+  width: 72px;
+  transform: translateX(-50%);
+  border-radius: 16px;
+  border: 2px solid #60A5FA;
+  box-shadow: 0 0 0 1px rgba(96, 165, 250, 0.35), 0 0 22px rgba(59, 130, 246, 0.42);
+  pointer-events: none;
+  z-index: 3;
+  animation: mr-reticle-breathe 1.7s ease-in-out infinite;
+}
+
+.mr-reel-shell.is-locking .mr-target-frame {
+  border-color: #34D399;
+  box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.4), 0 0 28px rgba(16, 185, 129, 0.62);
+  animation-duration: 0.65s;
+}
+
+.mr-reel-shell.is-locking .mr-target-notch.is-top {
+  border-top-color: #34D399;
+}
+
+.mr-reel-shell.is-locking .mr-target-notch.is-bottom {
+  border-bottom-color: #34D399;
+}
+
+@keyframes mr-reticle-breathe {
+  0%, 100% { transform: translateX(-50%) scale(1); }
+  50% { transform: translateX(-50%) scale(1.055); }
+}
+
+.mr-root.is-compact .mr-target-frame {
+  width: 56px;
+  border-color: var(--brand-blue);
+  box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.2), 0 0 14px rgba(37, 99, 235, 0.24);
+}
+
+.mr-target-notch {
+  position: absolute;
+  left: 50%;
+  width: 0;
+  height: 0;
+  transform: translateX(-50%);
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+}
+
+.mr-target-notch.is-top {
+  top: -7px;
+  border-top: 7px solid #60A5FA;
+}
+
+.mr-target-notch.is-bottom {
+  bottom: -7px;
+  border-bottom: 7px solid #60A5FA;
+}
+
+.mr-root.is-compact .mr-target-notch.is-top {
+  border-top-color: var(--brand-blue);
+}
+
+.mr-root.is-compact .mr-target-notch.is-bottom {
+  border-bottom-color: var(--brand-blue);
+}
+
+/* Searching Status Copy */
+.mr-status-line {
+  position: relative;
+  z-index: 2;
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #F8FAFC;
+  text-shadow: 0 1px 4px rgba(2, 6, 23, 0.6);
+  animation: mr-text-fade 0.35s ease;
+}
+
+.mr-root.is-compact .mr-status-line {
+  font-size: 0.84rem;
+  color: var(--text-primary);
+  text-shadow: none;
+}
+
+@keyframes mr-text-fade {
+  from { opacity: 0.4; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.mr-filter-btn {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 36px;
+  padding: 0.4rem 0.9rem;
+  border-radius: var(--radius-md);
+  background: var(--brand-blue);
+  color: #FFFFFF;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.mr-filter-btn:hover {
+  background: var(--brand-blue-hover);
+}
+
+/* ── Confirmed Match Lock-On Reveal ─────────────────────────────────── */
+.mr-root.is-matched {
+  cursor: pointer;
+  animation: mr-overlay-lifecycle 1.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.mr-root.is-compact.is-matched {
+  animation: mr-pop-in 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes mr-overlay-lifecycle {
+  0% { opacity: 0; transform: scale(0.9); }
+  14% { opacity: 1; transform: scale(1); }
+  80% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.06); }
+}
+
+@keyframes mr-pop-in {
+  0% { opacity: 0; transform: scale(0.92); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+.mr-lock-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+}
+
+.mr-lock-ring {
+  position: absolute;
+  width: 96px;
+  height: 96px;
+  border-radius: 999px;
+  border: 2.5px solid rgba(52, 211, 153, 0.85);
+  pointer-events: none;
+  animation: mr-lock-burst 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.mr-lock-ring.is-delayed {
+  border-color: rgba(96, 165, 250, 0.8);
+  animation-delay: 0.12s;
+}
+
+@keyframes mr-lock-burst {
+  0% { opacity: 0.9; transform: scale(0.65); }
+  100% { opacity: 0; transform: scale(2.2); }
+}
+
+.mr-burst {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.mr-spark {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #34D399;
+  transform: rotate(var(--angle)) translateY(-20px);
+  animation: mr-spark-fly 0.78s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.mr-spark:nth-child(even) {
+  background: #60A5FA;
+  width: 6px;
+  height: 6px;
+  animation-name: mr-spark-fly-far;
+}
+
+.mr-spark:nth-child(3n) {
+  background: #FBBF24;
+  width: 8px;
+  height: 8px;
+}
+
+.mr-spark:nth-child(4n) {
+  background: #F472B6;
+}
+
+@keyframes mr-spark-fly {
+  0% {
+    opacity: 1;
+    transform: rotate(var(--angle)) translateY(-22px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--angle)) translateY(-88px) scale(0.25);
+  }
+}
+
+@keyframes mr-spark-fly-far {
+  0% {
+    opacity: 1;
+    transform: rotate(var(--angle)) translateY(-26px) scale(1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--angle)) translateY(-116px) scale(0.2);
+  }
+}
+
+.mr-confirmed-card {
+  position: relative;
+  z-index: 2;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.75rem 1.25rem 0.75rem 0.85rem;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1.5px solid rgba(52, 211, 153, 0.65);
+  box-shadow: 0 14px 36px rgba(2, 6, 23, 0.55), 0 0 28px rgba(16, 185, 129, 0.25);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  animation: mr-card-snap 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mr-confirmed-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    112deg,
+    transparent 25%,
+    rgba(255, 255, 255, 0.28) 48%,
+    transparent 68%
+  );
+  transform: translateX(-115%);
+  animation: mr-card-sheen 0.95s ease-out 0.25s forwards;
+  pointer-events: none;
+}
+
+@keyframes mr-card-sheen {
+  to { transform: translateX(115%); }
+}
+
+.mr-root.is-compact .mr-confirmed-card {
+  padding: 0.5rem 0.95rem 0.5rem 0.6rem;
+  gap: 0.65rem;
+  background: var(--bg-surface);
+  border-color: rgba(16, 185, 129, 0.55);
+  box-shadow: 0 6px 20px rgba(16, 185, 129, 0.14);
+}
+
+@keyframes mr-card-snap {
+  0% { transform: scale(0.76); opacity: 0; }
+  65% { transform: scale(1.06); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.mr-confirmed-flag-wrap {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.mr-root.is-compact .mr-confirmed-flag-wrap {
+  width: 42px;
+  height: 42px;
+  background: var(--bg-surface-secondary);
+}
+
+.mr-confirmed-flag {
+  font-size: 2.3rem;
+  line-height: 1;
+}
+
+.mr-root.is-compact .mr-confirmed-flag {
+  font-size: 1.7rem;
+}
+
+.mr-confirmed-globe {
+  color: #60A5FA;
+}
+
+.mr-confirmed-check {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: #10B981;
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #0F172A;
+}
+
+.mr-root.is-compact .mr-confirmed-check {
+  width: 18px;
+  height: 18px;
+  border-color: var(--bg-surface);
+}
+
+.mr-check-svg {
+  display: block;
+}
+
+.mr-check-path {
+  stroke-dasharray: 20;
+  stroke-dashoffset: 20;
+  animation: mr-check-draw 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.18s forwards;
+}
+
+@keyframes mr-check-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+.mr-confirmed-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  line-height: 1.2;
+}
+
+.mr-confirmed-kicker {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #34D399;
+}
+
+.mr-root.is-compact .mr-confirmed-kicker {
+  color: #059669;
+}
+
+.mr-confirmed-country {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #FFFFFF;
+  letter-spacing: -0.015em;
+}
+
+.mr-root.is-compact .mr-confirmed-country {
+  font-size: 0.96rem;
+  color: var(--text-primary);
+}
+
+.mr-confirmed-sub {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: rgba(248, 250, 252, 0.76);
+  margin-top: 1px;
+}
+
+.mr-shared-row {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35rem;
+}
+
+.mr-shared-tag {
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  background: rgba(37, 99, 235, 0.85);
+  color: #FFFFFF;
+}
+
+.mr-root.is-compact .mr-shared-tag {
+  background: var(--brand-blue-light);
+  color: var(--brand-blue);
+}
+
+/* Fullscreen reveal scrim on VideoGrid */
+.ow-match-reveal-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at center, rgba(15, 23, 42, 0.42), rgba(2, 6, 23, 0.12) 70%, transparent);
+  pointer-events: auto;
+}
+
+/* Mobile sizing: keep flag reel & reveal badge clear of the corner You PiP */
+@media (max-width: 700px) {
+  .mr-root:not(.is-compact) {
+    gap: 0.55rem;
+    padding: 0.75rem 0.5rem 2.25rem;
+  }
+
+  .mr-root:not(.is-compact) .mr-reel-shell {
+    width: min(276px, 84%);
+    height: 60px;
+  }
+
+  .mr-root:not(.is-compact) .mr-flag-slot {
+    width: 56px;
+  }
+
+  .mr-root:not(.is-compact) .mr-flag-emoji {
+    font-size: 1.65rem;
+  }
+
+  .mr-root:not(.is-compact) .mr-target-frame {
+    width: 60px;
+  }
+
+  .mr-root:not(.is-compact) .mr-status-line {
+    font-size: 0.82rem;
+  }
+
+  .mr-root:not(.is-compact) .mr-confirmed-card {
+    padding: 0.55rem 1rem 0.55rem 0.65rem;
+    gap: 0.65rem;
+  }
+
+  .mr-root:not(.is-compact) .mr-confirmed-flag-wrap {
+    width: 44px;
+    height: 44px;
+  }
+
+  .mr-root:not(.is-compact) .mr-confirmed-flag {
+    font-size: 1.8rem;
+  }
+
+  .mr-root:not(.is-compact) .mr-confirmed-country {
+    font-size: 1rem;
+  }
+}
+
+/* On very short mobile height (soft keyboard open), keep flag reel uncluttered */
+@media (max-width: 700px) and (max-height: 540px) {
+  .mr-globe {
+    display: none;
+  }
+}
+
+@media (max-height: 460px) and (orientation: landscape) {
+  .mr-globe {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mr-radar-ring,
+  .mr-reel-track,
+  .mr-reel-sheen,
+  .mr-target-frame,
+  .mr-lock-ring,
+  .mr-spark,
+  .mr-confirmed-card,
+  .mr-confirmed-card::after,
+  .mr-check-path,
+  .mr-status-line,
+  .mr-root.is-matched {
+    animation: none !important;
+  }
+  .mr-check-path {
+    stroke-dashoffset: 0;
+  }
+}

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { X, Globe, User, Heart, Tag, SlidersHorizontal } from 'lucide-react';
+import { X, Globe, User, Heart, Tag, SlidersHorizontal, ShieldAlert } from 'lucide-react';
 import { InterestTagInput } from '../InterestTagInput';
+import { lockBodyScroll } from '../../lib/scrollLock';
 import type { UserSettings } from '../../types/chat';
 
 interface PreferencesModalProps {
@@ -86,6 +87,7 @@ export const PreferencesModal: React.FC<PreferencesModalProps> = ({ isOpen, onCl
   const [interests, setInterests] = useState<string[]>(settings.interests || []);
   const [preferredGender, setPreferredGender] = useState(settings.preferredGender || '');
   const [preferredCountries, setPreferredCountries] = useState<string[]>(settings.preferredCountries || []);
+  const [adultRoom, setAdultRoom] = useState(Boolean(settings.adultRoom));
 
   useEffect(() => {
     if (isOpen) {
@@ -94,14 +96,13 @@ export const PreferencesModal: React.FC<PreferencesModalProps> = ({ isOpen, onCl
       setInterests(settings.interests || []);
       setPreferredGender(settings.preferredGender || '');
       setPreferredCountries(settings.preferredCountries || []);
+      setAdultRoom(Boolean(settings.adultRoom));
     }
   }, [isOpen, settings]);
 
   useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-      return () => { document.body.style.overflow = ''; };
-    }
+    if (!isOpen) return;
+    return lockBodyScroll();
   }, [isOpen]);
 
   if (!isOpen) return null;
@@ -114,6 +115,7 @@ export const PreferencesModal: React.FC<PreferencesModalProps> = ({ isOpen, onCl
       interests: interests.length > 0 ? interests : undefined,
       preferredGender: preferredGender || undefined,
       preferredCountries: preferredCountries.length > 0 ? preferredCountries : undefined,
+      adultRoom,
     });
     onClose();
   };
@@ -129,6 +131,35 @@ export const PreferencesModal: React.FC<PreferencesModalProps> = ({ isOpen, onCl
           <button className="modal-close-btn" onClick={onClose} aria-label="Close"><X size={20} /></button>
         </div>
         <div className="modal-body">
+          <div className="setting-group">
+            <label><ShieldAlert size={16} /> Chat Room</label>
+            <div className="room-mode-toggle" role="radiogroup" aria-label="Chat room selection">
+              <button
+                type="button"
+                role="radio"
+                aria-checked={!adultRoom}
+                className={`room-mode-btn ${!adultRoom ? 'active' : ''}`}
+                onClick={() => setAdultRoom(false)}
+              >
+                Standard (18+)
+              </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={adultRoom}
+                className={`room-mode-btn is-adult ${adultRoom ? 'active' : ''}`}
+                onClick={() => setAdultRoom(true)}
+              >
+                Adult Room (18+ Opt-In)
+              </button>
+            </div>
+            <span className="field-hint">
+              {adultRoom
+                ? 'Separate queue for consenting adults 18+. MatchBlur turns on by default. Reporting and cooldown rules still apply.'
+                : 'General friendly 1-on-1 matching queue for adults 18+.'}
+            </span>
+          </div>
+
           <div className="setting-group">
             <label><Globe size={16} /> Your Country</label>
             <select value={country} onChange={e => setCountry(e.target.value)}>
@@ -170,12 +201,41 @@ export const PreferencesModal: React.FC<PreferencesModalProps> = ({ isOpen, onCl
 
           <div className="setting-group">
             <label><Globe size={16} /> Preferred Countries</label>
-            <InterestTagInput
-              tags={preferredCountries}
-              onChange={setPreferredCountries}
-              maxTags={20}
-              placeholder="Add countries..."
-            />
+            <select
+              value=""
+              onChange={(e) => {
+                const code = e.target.value;
+                if (code && !preferredCountries.includes(code) && preferredCountries.length < 15) {
+                  setPreferredCountries(prev => [...prev, code]);
+                }
+              }}
+              aria-label="Add preferred country"
+            >
+              <option value="">Select a country to prioritize...</option>
+              {COUNTRIES.filter(c => c.code && !preferredCountries.includes(c.code)).map(c => (
+                <option key={c.code} value={c.code}>{c.label}</option>
+              ))}
+            </select>
+            {preferredCountries.length > 0 && (
+              <div className="country-chips-list" aria-label="Selected preferred countries">
+                {preferredCountries.map(code => {
+                  const match = COUNTRIES.find(c => c.code === code);
+                  return (
+                    <span key={code} className="country-chip">
+                      <span>{match ? match.label : code}</span>
+                      <button
+                        type="button"
+                        className="country-chip-remove"
+                        onClick={() => setPreferredCountries(prev => prev.filter(c => c !== code))}
+                        aria-label={`Remove ${match ? match.label : code}`}
+                      >
+                        <X size={12} />
+                      </button>
+                    </span>
+                  );
+                })}
+              </div>
+            )}
             <span className="field-hint">Leave empty to match with people worldwide</span>
           </div>
         </div>
@@ -186,14 +246,14 @@ export const PreferencesModal: React.FC<PreferencesModalProps> = ({ isOpen, onCl
         </div>
       </div>
       <style>{`
-        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 1rem; -webkit-overflow-scrolling: touch; }
-        .modal-card { background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-xl); width: 100%; max-width: 480px; max-height: 88vh; display: flex; flex-direction: column; box-shadow: 0 20px 40px rgba(0,0,0,0.3); overflow: hidden; -webkit-overflow-scrolling: touch; }
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: max(1rem, var(--safe-top)) max(1rem, var(--safe-right)) max(1rem, var(--safe-bottom)) max(1rem, var(--safe-left)); overscroll-behavior: contain; }
+        .modal-card { background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-xl); width: 100%; max-width: 480px; max-height: 88dvh; display: flex; flex-direction: column; box-shadow: 0 20px 40px rgba(0,0,0,0.3); overflow: hidden; }
         .modal-header { display: flex; align-items: center; justify-content: space-between; padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border-color); background: var(--bg-surface-secondary); z-index: 1; flex-shrink: 0; }
         .modal-title-group { display: flex; align-items: center; gap: 0.6rem; color: var(--brand-blue); }
         .modal-header h3 { font-size: 1.15rem; font-weight: 700; color: var(--text-primary); margin: 0; }
         .modal-close-btn { color: var(--text-secondary); width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-full); transition: background 0.2s; border: none; background: transparent; cursor: pointer; }
         .modal-close-btn:hover { background: var(--border-color); color: var(--text-primary); }
-        .modal-body { padding: 1.5rem; display: flex; flex-direction: column; gap: 1.25rem; overflow-y: auto; flex: 1; }
+        .modal-body { padding: 1.5rem; display: flex; flex-direction: column; gap: 1.25rem; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; flex: 1; min-height: 0; }
         .modal-footer { padding: 1rem 1.5rem; border-top: 1px solid var(--border-color); display: flex; justify-content: flex-end; gap: 0.75rem; background: var(--bg-surface-secondary); flex-shrink: 0; }
         .setting-group { display: flex; flex-direction: column; gap: 0.45rem; }
         .setting-group label { display: flex; align-items: center; gap: 0.45rem; font-weight: 600; font-size: 0.9rem; color: var(--text-primary); }
@@ -229,10 +289,38 @@ export const PreferencesModal: React.FC<PreferencesModalProps> = ({ isOpen, onCl
         .modal-btn-secondary { background: var(--bg-surface); color: var(--text-primary); font-weight: 600; padding: 0.75rem 1.25rem; border-radius: var(--radius-md); border: 1px solid var(--border-color); min-height: 44px; font-size: 0.95rem; cursor: pointer; transition: background 0.2s; -webkit-tap-highlight-color: transparent; }
         .modal-btn-secondary:hover { background: var(--border-color); }
         .field-hint { font-size: 0.78rem; color: var(--text-muted); margin-top: -0.15rem; }
+        .room-mode-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+        .room-mode-btn {
+          min-height: 42px;
+          padding: 0.55rem 0.75rem;
+          border-radius: var(--radius-md);
+          border: 1px solid var(--border-color);
+          background: var(--bg-surface);
+          color: var(--text-secondary);
+          font-size: 0.84rem;
+          font-weight: 700;
+          cursor: pointer;
+          transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+        }
+        .room-mode-btn.active {
+          border-color: var(--brand-blue);
+          background: var(--brand-blue-light);
+          color: var(--brand-blue);
+        }
+        .room-mode-btn.is-adult.active {
+          border-color: #DC2626;
+          background: rgba(220, 38, 38, 0.1);
+          color: #DC2626;
+        }
+
+        .country-chips-list { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.15rem; }
+        .country-chip { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.28rem 0.55rem; border-radius: var(--radius-full); background: var(--brand-blue-light); color: var(--brand-blue); font-size: 0.8rem; font-weight: 600; }
+        .country-chip-remove { display: inline-flex; align-items: center; justify-content: center; border: none; background: transparent; color: var(--brand-blue); opacity: 0.7; cursor: pointer; padding: 1px; border-radius: 50%; }
+        .country-chip-remove:hover { opacity: 1; background: rgba(37, 99, 235, 0.14); }
 
         @media (max-width: 640px) {
           .modal-overlay { align-items: flex-end; padding: 0; }
-          .modal-card { border-radius: var(--radius-xl) var(--radius-xl) 0 0; max-height: 88vh; }
+          .modal-card { border-radius: var(--radius-xl) var(--radius-xl) 0 0; max-height: 88dvh; }
           .modal-footer { padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); flex-direction: column-reverse; }
           .modal-btn-primary, .modal-btn-secondary { width: 100%; flex: none; }
         }

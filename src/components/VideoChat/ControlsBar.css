@@ -1,256 +1,175 @@
-/* ── ControlsBar Stylesheet — Omeagle Online Premium Dock ───────── */
+/* ── ControlsBar — Compact Single-Row Toolbar ─────────────────────────── */
 
-.azar-controls-root {
-  position: relative;
+.ow-controls-wrap {
   width: 100%;
   flex-shrink: 0;
-  z-index: 30;
   user-select: none;
-  padding: 0.5rem 0.5rem calc(0.5rem + env(safe-area-inset-bottom, 0px));
 }
 
-/* Glass pill floating dock */
-.azar-glass-bar {
+.ow-controls-bar {
   display: flex;
   align-items: center;
-  justify-content: space-around;
-  min-height: 72px;
-  padding: 8px clamp(12px, 2.5vw, 24px);
-  background: rgba(15, 23, 42, 0.92);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 100px;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25);
-  gap: clamp(6px, 1.5vw, 12px);
-  max-width: 720px;
-  margin: 0 auto;
+  gap: 0.3rem;
+  padding: 0.38rem 0.5rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
-/* Light theme overrides for the floating dock */
-[data-theme='light'] .azar-glass-bar {
-  background: rgba(255, 255, 255, 0.95);
-  border-color: #E5E7EB;
-  box-shadow: 0 12px 36px rgba(249, 115, 22, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+.ow-controls-bar::-webkit-scrollbar {
+  display: none;
 }
 
-/* ── Individual Action Button ─────────────────────────────────── */
-.azar-action-btn {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  background: none;
-  border: none;
-  color: #94a3b8;
-  cursor: pointer;
-  transition: all 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
-  will-change: transform;
-  -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
-  min-width: 44px;
-  min-height: 44px;
-  justify-content: center;
+.ow-ctrl-spacer {
+  flex: 1;
+  min-width: 0.25rem;
 }
 
-[data-theme='light'] .azar-action-btn {
-  color: #4B5563;
-}
-
-.azar-action-btn:hover  { color: #ffffff; transform: translateY(-2px); }
-.azar-action-btn:active { transform: scale(0.92); }
-.azar-action-btn:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
-  transform: none !important;
-}
-
-[data-theme='light'] .azar-action-btn:hover { color: #111827; }
-
-/* Circle icon container (White default) */
-.azar-circle-btn {
-  width: clamp(42px, 5vw, 48px);
-  height: clamp(42px, 5vw, 48px);
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.12);
-  color: #F8FAFC;
-  display: flex;
+.ow-ctrl-btn {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  transition: all 0.2s ease;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+  gap: 0.35rem;
+  min-height: 36px;
+  padding: 0.3rem 0.65rem;
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+  background: transparent;
+  border: 1px solid transparent;
   flex-shrink: 0;
+  white-space: nowrap;
+  touch-action: manipulation;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
 }
 
-[data-theme='light'] .azar-circle-btn {
-  background: #FFFFFF;
-  color: #1F2937;
-  border-color: #E5E7EB;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+.ow-ctrl-btn:hover {
+  background: var(--bg-surface-secondary);
+  color: var(--text-primary);
 }
 
-.azar-action-btn:hover .azar-circle-btn {
-  background: rgba(255, 255, 255, 0.25);
+.ow-ctrl-btn:active {
+  transform: scale(0.96);
+}
+
+.ow-ctrl-btn.is-danger {
+  background: var(--status-red-light);
+  color: var(--status-red);
+  border-color: rgba(220, 38, 38, 0.25);
+}
+
+.ow-ctrl-btn.ow-ctrl-next {
+  background: var(--bg-surface-secondary);
+  color: var(--text-primary);
+  border-color: var(--border-color);
+}
+
+.ow-ctrl-btn.ow-ctrl-next:hover {
+  border-color: var(--brand-blue);
+  color: var(--brand-blue);
+  background: var(--brand-blue-light);
+}
+
+.ow-ctrl-btn.is-stop {
+  background: #DC2626;
   color: #FFFFFF;
-  border-color: rgba(255, 255, 255, 0.4);
 }
 
-[data-theme='light'] .azar-action-btn:hover .azar-circle-btn {
-  background: #F3F4F6;
-  border-color: #D1D5DB;
-  color: #111827;
+.ow-ctrl-btn.is-stop:hover {
+  background: #B91C1C;
+  color: #FFFFFF;
 }
 
-/* AI Sparkle / Translate Purple Button */
-.circle-ai {
-  background: linear-gradient(135deg, #8B5CF6 0%, #A78BFA 100%) !important;
-  border-color: #C4B5FD !important;
-  color: #FFFFFF !important;
-  box-shadow: 0 4px 16px rgba(139, 92, 246, 0.45) !important;
-}
-.btn-ai-sparkle:hover .circle-ai {
-  transform: scale(1.08);
-  box-shadow: 0 6px 20px rgba(139, 92, 246, 0.65) !important;
-}
-.text-purple {
-  color: #A78BFA !important;
-  font-weight: 700 !important;
-}
-[data-theme='light'] .text-purple {
-  color: #7C3AED !important;
+.ow-ctrl-btn.is-start {
+  background: var(--brand-blue);
+  color: #FFFFFF;
 }
 
-/* Muted state (Red) */
-.active-muted .azar-circle-btn {
-  background: rgba(239, 68, 68, 0.25) !important;
-  border-color: #EF4444 !important;
-  color: #F87171 !important;
+.ow-ctrl-btn.is-start:hover {
+  background: var(--brand-blue-hover);
+  color: #FFFFFF;
 }
 
-/* Video off state (Red) */
-.active-video-off .azar-circle-btn {
-  background: rgba(239, 68, 68, 0.25) !important;
-  border-color: #EF4444 !important;
-  color: #F87171 !important;
-}
-
-/* Chat open state (Orange) */
-.active-chat .azar-circle-btn {
-  background: rgba(249, 115, 22, 0.25) !important;
-  border-color: #F97316 !important;
-  color: #FB923C !important;
-}
-
-/* Stop button (Danger Red) */
-.circle-stop {
-  background: #EF4444 !important;
-  border-color: #F87171 !important;
-  box-shadow: 0 0 16px rgba(239, 68, 68, 0.6) !important;
-  color: #FFFFFF !important;
-}
-.text-red {
-  color: #EF4444 !important;
-  font-weight: 700 !important;
-}
-
-/* Label under icon */
-.azar-action-label {
-  font-size: clamp(0.62rem, 0.8vw, 0.72rem);
-  font-weight: 600;
-  color: #94A3B8;
-  letter-spacing: 0.02em;
+.ow-ctrl-label {
+  font-size: 0.78rem;
+  font-weight: 700;
   line-height: 1;
 }
 
-[data-theme='light'] .azar-action-label {
-  color: #6B7280;
-}
-
-/* ── Hero Next Button (Orange Gradient #F97316 ➔ #FB923C) ──────────── */
-.azar-hero-next-btn {
-  background: linear-gradient(135deg, #F97316 0%, #FB923C 100%);
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  border-radius: 100px;
-  padding: clamp(10px, 1.2vw, 14px) clamp(22px, 2.5vw, 34px);
-  color: #FFFFFF;
-  cursor: pointer;
-  box-shadow: 0 8px 25px rgba(249, 115, 22, 0.55), inset 0 1px 0 rgba(255,255,255,0.4);
-  transition: all 0.22s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-  will-change: transform;
-  flex-shrink: 0;
-  -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
-}
-
-.azar-hero-next-btn:hover  { transform: scale(1.05); box-shadow: 0 10px 32px rgba(249, 115, 22, 0.7); }
-.azar-hero-next-btn:active { transform: scale(0.95); }
-
-.azar-hero-content {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.azar-hero-text {
-  font-size: clamp(0.85rem, 1.1vw, 1rem);
-  font-weight: 800;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-/* Searching pulsing state */
-.azar-hero-next-btn.is-searching {
-  background: linear-gradient(135deg, #F59E0B, #EA580C);
-  box-shadow: 0 6px 24px rgba(245, 158, 11, 0.55);
-  animation: azar-hero-pulse 1.5s ease-in-out infinite;
-}
-
-.spin-hero-icon {
-  animation: azar-spin 1.2s linear infinite;
-}
-
-@keyframes azar-hero-pulse {
-  0%   { transform: scale(1);    box-shadow: 0 6px 20px rgba(249, 115, 22, 0.5); }
-  50%  { transform: scale(1.04); box-shadow: 0 10px 30px rgba(249, 115, 22, 0.8); }
-  100% { transform: scale(1);    box-shadow: 0 6px 20px rgba(249, 115, 22, 0.5); }
-}
-
-@keyframes azar-spin { to { transform: rotate(360deg); } }
-
-.red-icon { color: #F87171; }
-
-/* ── Mobile Optimisation ──────────────────────────────────────── */
 @media (max-width: 1024px) {
-  .azar-controls-root {
-    padding: 0.4rem 0.75rem calc(0.4rem + env(safe-area-inset-bottom, 0px));
+  .ow-controls-bar {
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
+    box-shadow: none;
+    padding: 0.35rem max(0.5rem, var(--safe-right)) 0.35rem max(0.5rem, var(--safe-left));
+    gap: 0.25rem;
+    justify-content: flex-start;
   }
 
-  .azar-glass-bar {
-    border-radius: 100px;
-    min-height: 64px;
-    padding: 6px clamp(8px, 2vw, 14px);
-    gap: clamp(4px, 1.5vw, 8px);
+  .ow-ctrl-desktop-only {
+    display: none;
+  }
+
+  .ow-ctrl-btn {
+    min-height: 40px;
+    padding: 0.3rem 0.55rem;
   }
 }
 
-@media (max-width: 480px) {
-  .azar-action-label {
-    font-size: 0.62rem;
+@media (max-width: 640px) {
+  .ow-ctrl-spacer {
+    display: none;
   }
 
-  .azar-circle-btn {
-    width: 38px;
-    height: 38px;
+  .ow-controls-bar {
+    display: flex;
+    justify-content: space-between;
+    overflow-x: visible;
+    gap: 0.2rem;
+    padding: 0.3rem max(0.45rem, var(--safe-right)) 0.3rem max(0.45rem, var(--safe-left));
   }
 
-  .azar-hero-next-btn {
-    padding: 8px 16px;
-    border-radius: 100px;
+  .ow-ctrl-btn {
+    flex: 1;
+    min-width: 42px;
+    min-height: 42px;
+    padding: 0.25rem 0.2rem;
+    gap: 2px;
+    flex-direction: column;
   }
 
-  .azar-hero-text {
-    font-size: 0.78rem;
+  .ow-ctrl-label {
+    font-size: 0.64rem;
+    font-weight: 700;
+  }
+
+  .ow-ctrl-btn.is-stop,
+  .ow-ctrl-btn.is-start,
+  .ow-ctrl-btn.ow-ctrl-next {
+    flex: 1.15;
+  }
+}
+
+@media (max-width: 430px) {
+  .ow-ctrl-next {
+    display: none;
+  }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .ow-controls-bar {
+    padding: 0.25rem 0.4rem;
+  }
+
+  .ow-ctrl-label {
+    display: none;
+  }
+
+  .ow-ctrl-btn {
+    min-height: 36px;
+    padding: 0.25rem 0.4rem;
   }
 }

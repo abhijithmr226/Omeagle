@@ -10,11 +10,22 @@ const ThemeContext = createContext<ThemeContextType>({ theme: 'light', toggleThe
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setTheme] = useState<ThemeMode>(() => {
-    try { return (localStorage.getItem('theme') as ThemeMode) || 'light'; } catch { return 'light'; }
+    try {
+      const saved = localStorage.getItem('theme') as ThemeMode | null;
+      if (saved === 'light' || saved === 'dark') return saved;
+      if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches) {
+        return 'dark';
+      }
+    } catch {}
+    return 'light';
   });
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', theme === 'dark' ? '#0B1120' : '#2563EB');
+    }
     try { localStorage.setItem('theme', theme); } catch {}
   }, [theme]);
 

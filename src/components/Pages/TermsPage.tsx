@@ -13,7 +13,7 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onBack }) => (
     <header className="policy-header">
       <FileText size={36} className="policy-icon" />
       <h1>Terms of Service</h1>
-      <p className="policy-meta"><em>Last updated: July 21, 2026</em></p>
+      <p className="policy-meta"><em>Last updated: December 28, 2026</em></p>
       <p className="policy-subtitle">
         By using Omeagle, you agree to these Terms of Service. Please read them carefully.
         These terms govern your use of the platform and protect both you and other users.
@@ -83,8 +83,8 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onBack }) => (
         <li>Peer-to-peer WebRTC video and audio communication</li>
         <li>Real-time text messaging between matched users</li>
         <li>User preference settings (country, gender, interests)</li>
-        <li>Reporting and blocking tools</li>
-        <li>AI-powered content moderation</li>
+        <li>Reporting, pair-blocking, and repeat-report cooldown enforcement</li>
+        <li>Optional MatchBlur video privacy controls</li>
       </ul>
       <p>
         The Service is provided "as is" and Omeagle reserves the right to modify, suspend, or
@@ -125,14 +125,15 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onBack }) => (
     <section id="moderation" className="policy-section">
       <h2>Content Moderation</h2>
       <p>
-        Omeagle employs AI-powered content moderation to detect policy violations in real-time. We
-        reserve the right to:
+        Omeagle enforces community standards through user-initiated reporting, immediate pair blocking
+        (preventing future rematches between blocked sessions), temporary matchmaking cooldowns after
+        multiple distinct reports, and rate limiting. We reserve the right to:
       </p>
       <ul>
         <li>Immediately terminate sessions that violate these Terms</li>
-        <li>Restrict or permanently ban users who repeatedly violate guidelines</li>
-        <li>Review reports submitted by community members</li>
-        <li>Report illegal content (particularly CSAM) to appropriate law enforcement authorities</li>
+        <li>Apply temporary or permanent access restrictions to repeat offenders</li>
+        <li>Review reports submitted via our Contact page or community channels</li>
+        <li>Cooperate with appropriate authorities regarding illegal content (particularly CSAM)</li>
       </ul>
       <p>
         All moderation decisions are made at Omeagle's sole discretion. There is no appeals process

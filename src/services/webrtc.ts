@@ -1,5 +1,21 @@
-const ICE_SERVERS: RTCConfiguration = {
-  iceServers: [
+function buildIceServers(): RTCIceServer[] {
+  const servers: RTCIceServer[] = [];
+  const customTurnUrl = (import.meta.env?.VITE_TURN_URL as string | undefined)?.trim();
+  const customTurnUser = (import.meta.env?.VITE_TURN_USERNAME as string | undefined)?.trim();
+  const customTurnCred = (import.meta.env?.VITE_TURN_CREDENTIAL as string | undefined)?.trim();
+
+  if (customTurnUrl) {
+    const urls = customTurnUrl.split(',').map(u => u.trim()).filter(Boolean);
+    if (urls.length > 0) {
+      servers.push({
+        urls,
+        ...(customTurnUser ? { username: customTurnUser } : {}),
+        ...(customTurnCred ? { credential: customTurnCred } : {}),
+      });
+    }
+  }
+
+  servers.push(
     { urls: 'stun:stun.l.google.com:19302' },
     { urls: 'stun:stun1.l.google.com:19302' },
     { urls: 'stun:stun2.l.google.com:19302' },
@@ -11,7 +27,13 @@ const ICE_SERVERS: RTCConfiguration = {
     { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
     { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' },
     { urls: 'turns:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
-  ],
+  );
+
+  return servers;
+}
+
+const ICE_SERVERS: RTCConfiguration = {
+  iceServers: buildIceServers(),
   iceCandidatePoolSize: 10,
 };
 
@@ -52,9 +74,8 @@ export class PeerConnectionManager {
     };
 
     pc.ontrack = (event) => {
-      if (event.streams?.[0]) {
-        callbacks.onRemoteStream(event.streams[0]);
-      }
+      const stream = event.streams?.[0] ?? new MediaStream([event.track]);
+      callbacks.onRemoteStream(stream);
     };
 
     pc.onconnectionstatechange = () => {
@@ -93,6 +114,7 @@ export class PeerConnectionManager {
       this.pc.onicecandidate = null;
       this.pc.ontrack = null;
       this.pc.onconnectionstatechange = null;
+      this.pc.oniceconnectionstatechange = null;
       pendingIceCandidatesMap.delete(this.pc);
       processedCandidateKeysMap.delete(this.pc);
       try { this.pc.getTransceivers().forEach(t => { try { t.stop(); } catch {} }); } catch {}
@@ -130,8 +152,12 @@ export async function handleOffer(
   pc: RTCPeerConnection,
   offer: RTCSessionDescriptionInit
 ): Promise<RTCSessionDescriptionInit> {
+  if (pc.signalingState === 'closed') {
+    throw new Error('Peer connection is closed');
+  }
   if (pc.signalingState !== 'stable' && pc.signalingState !== 'have-local-offer') {
     console.warn('[webrtc] handleOffer ignored, current signaling state:', pc.signalingState);
+    return pc.localDescription!;
   }
   await pc.setRemoteDescription(new RTCSessionDescription(offer));
   await flushPendingIceCandidates(pc);
@@ -201,12 +227,31 @@ export async function getLocalUserMedia(
     ? { deviceId: { exact: audioDeviceId } }
     : { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
 
+  if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+    const err = new DOMException('Camera is not supported in this browser or context.', 'NotSupportedError');
+    throw err;
+  }
+
   try {
     return await navigator.mediaDevices.getUserMedia({
       video: videoConstraints,
       audio: audioConstraints,
     });
-  } catch {
+  } catch (err) {
+    const name = err instanceof DOMException ? err.name : '';
+    const msg = err instanceof Error ? err.message.toLowerCase() : '';
+    // Do not retry on permission/security denials — retrying produces duplicate errors
+    if (
+      name === 'NotAllowedError' ||
+      name === 'PermissionDeniedError' ||
+      name === 'SecurityError' ||
+      msg.includes('permission denied') ||
+      msg.includes('permission dismissed')
+    ) {
+      throw err;
+    }
+
+    // Retry with relaxed constraints for OverconstrainedError / NotReadableError
     try {
       return await navigator.mediaDevices.getUserMedia({ video: !audioOnly, audio: true });
     } catch (fallbackErr) {

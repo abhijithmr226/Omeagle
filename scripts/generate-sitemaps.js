@@ -12,22 +12,32 @@ const LANGUAGES = ['hi', 'bn', 'ta', 'te', 'mr', 'gu', 'kn', 'ml', 'pa', 'ur', '
 
 const CORE_ROUTES = [
   '',
+  'lounge',
+  'discover',
   'blog',
   'safety',
+  'community-guidelines',
   'about',
   'contact',
   'privacy',
   'terms',
   'omegle-alternative-no-login',
+  'ometv-alternative',
+  'emerald-chat-alternative',
+  'joingy-alternative',
+  'chatroulette-alternative',
+  'monkey-app-alternative',
   'random-video-chat-no-signup',
   'talk-to-strangers-free',
   'anonymous-video-chat-no-signup',
-  'chat/india',
-  'ometv-alternative',
-  'free-stranger-video-chat',
   'gender-filter-video-chat',
   'mobile-video-chat',
-  'ai-video-chat'
+  'ai-video-chat',
+  'adult-video-chat',
+  '18-plus-video-chat-no-signup',
+  'chamet-alternative',
+  'dirtyroulette-alternative',
+  'chat/india'
 ];
 
 const COMPARISONS = [
@@ -67,13 +77,21 @@ const SOUTH_ASIAN_CITIES = [
 ];
 
 const BLOG_SLUGS = [
+  'omeagle-free-random-video-chat',
+  'best-omegle-alternatives',
+  'safe-video-chat-guide',
+  'ometv-alternative',
+  'no-signup-video-chat',
+  'text-chat-with-strangers',
+  'is-omegle-still-available',
+  'what-replaced-omegle',
+  'is-random-video-chat-safe',
+  'how-to-talk-to-strangers-online',
+  'best-video-chat-sites-for-india',
   'anonymous-video-chat-guide',
   'how-to-meet-people-online-safely',
   '10-free-random-video-chat-websites',
-  'safe-random-chat-apps',
   'chat-with-strangers-free',
-  'omegle-alternative-india-guide',
-  'webrtc-video-chat-safety',
   'anjaan-logo-se-video-call-baat-kaise-kare',
   'bina-registration-online-text-chat',
   'online-dost-kaise-banaye-videshi-friends',
@@ -199,6 +217,7 @@ Allow: /pa
 Allow: /ur
 Allow: /ne
 Allow: /si
+Allow: /ar
 Allow: /compare/
 Allow: /tag/
 Allow: /sitemaps/

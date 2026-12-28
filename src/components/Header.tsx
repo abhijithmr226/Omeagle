@@ -1,7 +1,23 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Video, MessageSquare, Moon, Sun, Menu, X, Home, Shield, Info, Mail } from 'lucide-react';
-import type { ChatMode, ThemeMode } from '../types/chat';
+import {
+  Moon,
+  Sun,
+  Menu,
+  X,
+  Shield,
+  Info,
+  Mail,
+  BookOpen,
+  Settings,
+  Globe,
+  User,
+  FileText,
+  Lock,
+} from 'lucide-react';
+import { BrandMark } from './BrandMark';
+import { lockBodyScroll } from '../lib/scrollLock';
+import type { ChatMode, ThemeMode, UserProfile } from '../types/chat';
 
 interface HeaderProps {
   currentMode: ChatMode;
@@ -9,20 +25,43 @@ interface HeaderProps {
   onlineCount: number;
   theme: ThemeMode;
   onToggleTheme: () => void;
+  onOpenSettings?: () => void;
+  profile?: UserProfile;
+  onOpenProfile?: () => void;
 }
 
+const LANGUAGE_LINKS = [
+  { path: '/hi', label: 'हिन्दी (Hindi)' },
+  { path: '/bn', label: 'বাংলা (Bengali)' },
+  { path: '/ta', label: 'தமிழ் (Tamil)' },
+  { path: '/te', label: 'తెలుగు (Telugu)' },
+  { path: '/mr', label: 'मराठी (Marathi)' },
+  { path: '/gu', label: 'ગુજરાતી (Gujarati)' },
+  { path: '/kn', label: 'ಕನ್ನಡ (Kannada)' },
+  { path: '/ml', label: 'മലയാളം (Malayalam)' },
+  { path: '/pa', label: 'ਪੰਜਾਬੀ (Punjabi)' },
+  { path: '/ur', label: 'اردو (Urdu)' },
+  { path: '/ne', label: 'नेपाली (Nepali)' },
+  { path: '/si', label: 'සිංහල (Sinhala)' },
+  { path: '/ar', label: 'العربية (Arabic)' },
+];
+
 export const Header: React.FC<HeaderProps> = ({
-  currentMode, onSelectMode, onlineCount, theme, onToggleTheme
+  onSelectMode,
+  onlineCount,
+  theme,
+  onToggleTheme,
+  onOpenSettings,
+  profile,
+  onOpenProfile,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const navigate = useNavigate();
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (mobileMenuOpen) {
-      document.body.style.overflow = 'hidden';
-      return () => { document.body.style.overflow = ''; };
-    }
+    if (!mobileMenuOpen) return;
+    return lockBodyScroll();
   }, [mobileMenuOpen]);
 
   useEffect(() => {
@@ -36,303 +75,360 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <header className="ow-site-header">
       <div className="ow-header-container">
-        {/* Left: Real Omegle Logo & Tagline */}
+        {/* Zone 1: Menu (mobile/tablet) + Symbol-only Brand Mark & single clean wordmark */}
         <div className="ow-header-left">
-          <button className="ow-mobile-menu-btn" aria-label="Menu" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
+          <button
+            type="button"
+            className="ow-mobile-menu-btn"
+            aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
+            aria-expanded={mobileMenuOpen}
+            onClick={() => setMobileMenuOpen(prev => !prev)}
+          >
             {mobileMenuOpen ? <X size={22} /> : <Menu size={22} />}
           </button>
-          
-          <Link to="/" onClick={() => onSelectMode('landing')} className="ow-logo-brand" title="Omegle: Talk to strangers!">
-            {/* Omegle Dual Speech Bubble SVG */}
-            <div className="ow-logo-icon">
-              <svg width="34" height="34" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M14 6C8.477 6 4 10.477 4 16C4 19.387 5.688 22.38 8.28 24.22L6 31L13.1 28.7C13.39 28.74 13.69 28.77 14 28.77C19.523 28.77 24 24.293 24 18.77C24 11.72 19.523 6 14 6Z" fill="#2C8CF4" />
-                <path d="M30 18C25.58 18 22 21.58 22 26C22 28.71 23.35 31.1 25.42 32.58L23.6 38L29.28 36.16C29.52 36.19 29.76 36.21 30 36.21C34.42 36.21 38 32.63 38 28.21C38 22.58 34.42 18 30 18Z" fill="#58A6F8" opacity="0.9" />
-              </svg>
-            </div>
 
-            {/* Omegle Orange Text */}
-            <span className="ow-logo-text">omegle</span>
+          <Link
+            to="/"
+            onClick={() => onSelectMode('landing')}
+            className="ow-logo-brand"
+            title="Omeagle — Talk to strangers"
+          >
+            <BrandMark size={30} className="ow-logo-mark" />
+            <span className="ow-logo-text">Omeagle</span>
           </Link>
-
-          <span className="ow-logo-tagline">Talk to strangers!</span>
-
-          <nav className="ow-desktop-nav">
-            <button 
-              className={`ow-nav-link ${currentMode === 'video' ? 'active' : ''}`} 
-              onClick={() => onSelectMode('video')}
-            >
-              <Video size={16} />
-              <span>Video</span>
-            </button>
-            <button 
-              className={`ow-nav-link ${currentMode === 'text' ? 'active' : ''}`} 
-              onClick={() => onSelectMode('text')}
-            >
-              <MessageSquare size={16} />
-              <span>Text</span>
-            </button>
-          </nav>
         </div>
 
-        {/* Right: Online Count Pill & Theme Toggle */}
+        {/* Zone 2: Live count & utility actions (primary nav lives cleanly in AppNav rail / bottom tabs) */}
         <div className="ow-header-right">
-          <div className="ow-online-counter-badge" title="Active users online now">
-            <span className="ow-online-count-number">{onlineCount.toLocaleString()}+</span>
-            <span className="ow-online-count-label">online now</span>
-          </div>
+          <span className="ow-online-counter tabular-nums" title="Users online now">
+            {onlineCount.toLocaleString()}<span className="ow-online-suffix"> online</span>
+          </span>
 
-          <button className="ow-header-icon-btn" onClick={() => setMobileMenuOpen(true)} title="Select Language" aria-label="Select Language">
-            <span style={{ fontSize: '1.1rem' }}>🌐</span>
+          {onOpenSettings && (
+            <button
+              type="button"
+              className="ow-header-icon-btn"
+              onClick={onOpenSettings}
+              title="Camera & Microphone Settings"
+              aria-label="Camera and microphone settings"
+            >
+              <Settings size={18} />
+            </button>
+          )}
+
+          <button
+            type="button"
+            className="ow-header-icon-btn"
+            onClick={onToggleTheme}
+            title={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
+            aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
+          >
+            {theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}
           </button>
-          
-          <button className="ow-header-icon-btn" onClick={onToggleTheme} title="Toggle Dark/Light Mode" aria-label="Toggle theme">
-            {theme === 'light' ? <Moon size={18} /> : <Sun size={18} className="text-yellow-400" />}
-          </button>
+
+          {/* Profile button in header shown on mobile/tablet only (desktop rail already has Profile) */}
+          {onOpenProfile && (
+            <button
+              type="button"
+              className="ow-header-profile-btn ow-mobile-only-btn"
+              onClick={onOpenProfile}
+              style={{ backgroundColor: profile?.avatarColor || '#2563EB' }}
+              title={`Profile: ${profile?.displayName || 'Guest'}`}
+              aria-label="Edit your Lounge profile"
+            >
+              {((profile?.displayName || 'G').trim()[0] || 'G').toUpperCase()}
+            </button>
+          )}
         </div>
       </div>
 
-      {mobileMenuOpen && <div className="ow-mobile-backdrop" onClick={() => setMobileMenuOpen(false)} />}
+      {mobileMenuOpen && (
+        <div className="ow-mobile-backdrop" onClick={() => setMobileMenuOpen(false)} />
+      )}
 
-      {/* Mobile Drawer */}
-      <div className={`ow-mobile-drawer ${mobileMenuOpen ? 'open' : ''}`} ref={menuRef}>
-        <div className="ow-drawer-bar" />
+      {/* Slide-out Mobile Drawer focused strictly on secondary destinations & language hubs */}
+      <aside
+        className={`ow-mobile-drawer ${mobileMenuOpen ? 'open' : ''}`}
+        ref={menuRef}
+        aria-label="More navigation options"
+        aria-hidden={!mobileMenuOpen}
+      >
+        <div className="ow-drawer-header">
+          <div className="ow-drawer-brand">
+            <BrandMark size={24} />
+            <span className="ow-drawer-title">More</span>
+          </div>
+          <button
+            type="button"
+            className="ow-header-icon-btn"
+            onClick={() => setMobileMenuOpen(false)}
+            aria-label="Close menu"
+          >
+            <X size={18} />
+          </button>
+        </div>
+
         <div className="ow-drawer-body">
-          <button className="ow-drawer-item" onClick={() => { onSelectMode('landing'); navigate('/'); setMobileMenuOpen(false); }}>
-            <Home size={18} /> <span>Home</span>
-          </button>
-          <button className="ow-drawer-item" onClick={() => { onSelectMode('video'); setMobileMenuOpen(false); }}>
-            <Video size={18} /> <span>Video Chat</span>
-          </button>
-          <button className="ow-drawer-item" onClick={() => { onSelectMode('text'); setMobileMenuOpen(false); }}>
-            <MessageSquare size={18} /> <span>Text Chat</span>
-          </button>
-          
+          {onOpenProfile && (
+            <button type="button" className="ow-drawer-item" onClick={() => { setMobileMenuOpen(false); onOpenProfile(); }}>
+              <User size={18} /> <span>Profile ({profile?.displayName || 'Guest'})</span>
+            </button>
+          )}
+          {onOpenSettings && (
+            <button type="button" className="ow-drawer-item" onClick={() => { setMobileMenuOpen(false); onOpenSettings(); }}>
+              <Settings size={18} /> <span>Camera &amp; Mic Settings</span>
+            </button>
+          )}
+
           <div className="ow-drawer-sep" />
-          <div className="ow-drawer-section-label">REGIONAL HUBS</div>
+          <div className="ow-drawer-section-label">
+            <Globe size={14} /> <span>Regional Language Hubs</span>
+          </div>
           <div className="ow-drawer-lang-grid">
-            <button className="ow-drawer-lang-chip" onClick={() => { navigate('/hi'); setMobileMenuOpen(false); }}>🇮🇳 हिन्दी</button>
-            <button className="ow-drawer-lang-chip" onClick={() => { navigate('/bn'); setMobileMenuOpen(false); }}>🇧🇩 বাংলা</button>
-            <button className="ow-drawer-lang-chip" onClick={() => { navigate('/ta'); setMobileMenuOpen(false); }}>🇮🇳 தமிழ்</button>
-            <button className="ow-drawer-lang-chip" onClick={() => { navigate('/te'); setMobileMenuOpen(false); }}>🇮🇳 తెలుగు</button>
-            <button className="ow-drawer-lang-chip" onClick={() => { navigate('/mr'); setMobileMenuOpen(false); }}>🇮🇳 मराठी</button>
-            <button className="ow-drawer-lang-chip" onClick={() => { navigate('/gu'); setMobileMenuOpen(false); }}>🇮🇳 ગુજરાતી</button>
+            {LANGUAGE_LINKS.map(lang => (
+              <button
+                key={lang.path}
+                type="button"
+                className="ow-drawer-lang-btn"
+                onClick={() => { navigate(lang.path); setMobileMenuOpen(false); }}
+              >
+                {lang.label}
+              </button>
+            ))}
           </div>
 
           <div className="ow-drawer-sep" />
-          <button className="ow-drawer-item" onClick={() => { navigate('/about'); setMobileMenuOpen(false); }}>
+          <button type="button" className="ow-drawer-item" onClick={() => { navigate('/safety'); setMobileMenuOpen(false); }}>
+            <Shield size={18} /> <span>Safety Center</span>
+          </button>
+          <button type="button" className="ow-drawer-item" onClick={() => { navigate('/blog'); setMobileMenuOpen(false); }}>
+            <BookOpen size={18} /> <span>Guides &amp; Tips</span>
+          </button>
+          <button type="button" className="ow-drawer-item" onClick={() => { navigate('/about'); setMobileMenuOpen(false); }}>
             <Info size={18} /> <span>About</span>
           </button>
-          <button className="ow-drawer-item" onClick={() => { navigate('/safety'); setMobileMenuOpen(false); }}>
-            <Shield size={18} /> <span>Safety</span>
-          </button>
-          <button className="ow-drawer-item" onClick={() => { navigate('/contact'); setMobileMenuOpen(false); }}>
+          <button type="button" className="ow-drawer-item" onClick={() => { navigate('/contact'); setMobileMenuOpen(false); }}>
             <Mail size={18} /> <span>Contact</span>
           </button>
+          <button type="button" className="ow-drawer-item" onClick={() => { navigate('/privacy'); setMobileMenuOpen(false); }}>
+            <Lock size={18} /> <span>Privacy Policy</span>
+          </button>
+          <button type="button" className="ow-drawer-item" onClick={() => { navigate('/terms'); setMobileMenuOpen(false); }}>
+            <FileText size={18} /> <span>Terms of Service</span>
+          </button>
         </div>
-      </div>
+      </aside>
 
       <style>{`
         .ow-site-header {
-          background: linear-gradient(180deg, #d6e8fa 0%, #ffffff 100%);
+          background: rgba(255, 255, 255, 0.92);
+          backdrop-filter: blur(12px);
+          -webkit-backdrop-filter: blur(12px);
           border-bottom: 1px solid var(--border-color);
           position: sticky;
           top: 0;
           z-index: 100;
+          padding-top: var(--safe-top);
         }
 
         [data-theme='dark'] .ow-site-header {
-          background: #111827;
+          background: rgba(9, 15, 29, 0.92);
         }
 
         .ow-header-container {
-          max-width: 1240px;
+          max-width: 100%;
           margin: 0 auto;
-          padding: 0.4rem 1.25rem;
+          padding: 0 max(1.25rem, var(--safe-right)) 0 max(1.25rem, var(--safe-left));
           display: flex;
           align-items: center;
           justify-content: space-between;
-          height: 60px;
+          gap: 1.5rem;
+          height: var(--header-height);
         }
 
         .ow-header-left {
           display: flex;
           align-items: center;
-          gap: 0.85rem;
+          gap: 0.5rem;
+          min-width: 0;
         }
 
         .ow-logo-brand {
-          display: flex;
+          display: inline-flex;
           align-items: center;
-          gap: 0.35rem;
+          gap: 0.55rem;
           text-decoration: none;
+          white-space: nowrap;
+          flex-shrink: 0;
         }
 
-        .ow-logo-icon {
-          display: flex;
-          align-items: center;
-          justify-content: center;
+        .ow-logo-mark {
+          flex-shrink: 0;
+          display: block;
         }
 
         .ow-logo-text {
-          font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-          font-size: 2.25rem;
-          font-weight: 900;
-          color: var(--omegle-orange);
-          letter-spacing: -0.04em;
-          line-height: 1;
-        }
-
-        .ow-logo-tagline {
-          font-size: 1.45rem;
+          font-family: var(--font-heading);
+          font-size: 1.3rem;
           font-weight: 800;
-          color: #000000;
-          margin-left: 0.5rem;
-          letter-spacing: -0.02em;
-          white-space: nowrap;
-        }
-
-        [data-theme='dark'] .ow-logo-tagline {
-          color: #F8FAFC;
-        }
-
-        .ow-desktop-nav {
-          display: flex;
-          align-items: center;
-          gap: 0.4rem;
-          margin-left: 1.25rem;
-        }
-
-        .ow-nav-link {
-          display: flex;
-          align-items: center;
-          gap: 0.4rem;
-          padding: 0.4rem 0.85rem;
-          font-size: 0.9rem;
-          font-weight: 700;
-          color: var(--text-secondary);
-          border-radius: var(--radius-md);
-          cursor: pointer;
-        }
-
-        .ow-nav-link:hover, .ow-nav-link.active {
-          color: var(--brand-blue);
-          background: var(--brand-blue-light);
+          color: var(--text-primary);
+          letter-spacing: -0.03em;
+          line-height: 1;
         }
 
         .ow-header-right {
           display: flex;
           align-items: center;
-          gap: 0.75rem;
+          gap: 0.5rem;
+          flex-shrink: 0;
         }
 
-        .ow-online-counter-badge {
-          display: flex;
-          align-items: baseline;
-          gap: 0.3rem;
-          color: #3b8eed;
-          font-family: inherit;
-        }
-
-        .ow-online-count-number {
-          font-size: 1.25rem;
-          font-weight: 800;
-          color: #3b8eed;
-        }
-
-        .ow-online-count-label {
-          font-size: 0.9rem;
+        .ow-online-counter {
+          font-size: 0.84rem;
           font-weight: 600;
-          color: #3b8eed;
+          color: var(--text-muted);
+          white-space: nowrap;
+          margin-right: 0.4rem;
         }
 
         .ow-header-icon-btn {
-          width: 36px;
-          height: 36px;
-          border-radius: var(--radius-full);
-          display: flex;
+          width: 40px;
+          height: 40px;
+          border-radius: var(--radius-md);
+          display: inline-flex;
           align-items: center;
           justify-content: center;
-          background: rgba(255, 255, 255, 0.7);
-          border: 1px solid var(--border-color);
           color: var(--text-secondary);
-          cursor: pointer;
-        }
-
-        [data-theme='dark'] .ow-header-icon-btn {
-          background: #1e293b;
+          background: transparent;
+          border: 1px solid transparent;
+          transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+          flex-shrink: 0;
         }
 
         .ow-header-icon-btn:hover {
-          color: var(--brand-blue);
-          border-color: var(--brand-blue);
+          color: var(--text-primary);
+          background: var(--bg-surface-secondary);
+          border-color: var(--border-color);
+        }
+
+        .ow-header-profile-btn {
+          width: 38px;
+          height: 38px;
+          border-radius: 10px;
+          color: #FFFFFF;
+          font-size: 0.88rem;
+          font-weight: 800;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+        }
+
+        .ow-header-profile-btn:hover {
+          filter: brightness(1.08);
+        }
+
+        .ow-mobile-only-btn {
+          display: none;
         }
 
         .ow-mobile-menu-btn {
           display: none;
           align-items: center;
           justify-content: center;
-          width: 38px;
-          height: 38px;
+          width: 44px;
+          height: 44px;
+          margin-left: -0.5rem;
           border-radius: var(--radius-md);
           color: var(--text-primary);
-          cursor: pointer;
+          flex-shrink: 0;
+        }
+
+        .ow-mobile-menu-btn:hover {
+          background: var(--bg-surface-secondary);
         }
 
         /* Mobile Drawer */
         .ow-mobile-backdrop {
-          display: none;
           position: fixed;
           inset: 0;
-          background: rgba(0,0,0,0.5);
-          z-index: 140;
+          background: rgba(2, 6, 23, 0.55);
+          backdrop-filter: blur(4px);
+          -webkit-backdrop-filter: blur(4px);
+          z-index: 290;
         }
 
         .ow-mobile-drawer {
-          display: none;
           position: fixed;
           top: 0;
+          bottom: 0;
           left: 0;
-          right: 0;
+          width: min(86vw, 340px);
           background: var(--bg-surface);
-          border-radius: 0 0 16px 16px;
+          border-right: 1px solid var(--border-color);
           box-shadow: var(--shadow-xl);
-          z-index: 150;
-          transform: translateY(-100%);
-          transition: transform 0.3s ease;
-          overflow: hidden;
-          padding-bottom: 1rem;
+          z-index: 300;
+          transform: translateX(-105%);
+          transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+          display: flex;
+          flex-direction: column;
+          padding-top: var(--safe-top);
+          padding-bottom: var(--safe-bottom);
+          padding-left: var(--safe-left);
+          visibility: hidden;
         }
 
         .ow-mobile-drawer.open {
-          transform: translateY(0);
+          transform: translateX(0);
+          visibility: visible;
         }
 
-        .ow-drawer-bar {
-          width: 36px;
-          height: 4px;
-          border-radius: 2px;
-          background: var(--border-color);
-          margin: 0.5rem auto 0;
+        .ow-drawer-header {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding: 0.75rem 1rem 0.75rem 1.25rem;
+          border-bottom: 1px solid var(--border-color);
+          flex-shrink: 0;
+        }
+
+        .ow-drawer-brand {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.5rem;
+        }
+
+        .ow-drawer-title {
+          font-size: 1rem;
+          font-weight: 700;
+          color: var(--text-primary);
         }
 
         .ow-drawer-body {
-          padding: 0.75rem 1rem;
+          flex: 1;
+          min-height: 0;
+          overflow-y: auto;
+          overscroll-behavior: contain;
+          touch-action: pan-y;
+          padding: 0.75rem;
           display: flex;
           flex-direction: column;
-          gap: 0.25rem;
+          gap: 0.2rem;
+          -webkit-overflow-scrolling: touch;
         }
 
         .ow-drawer-item {
           display: flex;
           align-items: center;
           gap: 0.75rem;
-          padding: 0.75rem 1rem;
+          padding: 0.75rem 0.9rem;
+          min-height: 46px;
           border-radius: var(--radius-md);
           font-size: 0.95rem;
-          font-weight: 700;
+          font-weight: 600;
           color: var(--text-primary);
-          cursor: pointer;
+          text-align: left;
+          width: 100%;
         }
 
         .ow-drawer-item:hover {
@@ -343,59 +439,77 @@ export const Header: React.FC<HeaderProps> = ({
         .ow-drawer-sep {
           height: 1px;
           background: var(--border-color);
-          margin: 0.4rem 0;
+          margin: 0.6rem 0.25rem;
         }
 
         .ow-drawer-section-label {
-          font-size: 0.75rem;
-          font-weight: 800;
+          display: flex;
+          align-items: center;
+          gap: 0.4rem;
+          font-size: 0.78rem;
+          font-weight: 600;
           color: var(--text-muted);
-          padding: 0.25rem 0.5rem;
+          padding: 0.25rem 0.75rem 0.45rem;
         }
 
         .ow-drawer-lang-grid {
           display: grid;
           grid-template-columns: 1fr 1fr;
           gap: 0.35rem;
+          padding: 0 0.25rem;
         }
 
-        .ow-drawer-lang-chip {
-          padding: 0.45rem 0.75rem;
+        .ow-drawer-lang-btn {
+          padding: 0.6rem 0.65rem;
+          min-height: 44px;
           background: var(--bg-surface-secondary);
           border: 1px solid var(--border-color);
-          border-radius: var(--radius-sm);
+          border-radius: var(--radius-md);
           font-size: 0.82rem;
           font-weight: 600;
           text-align: left;
           color: var(--text-primary);
-          cursor: pointer;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
         }
 
-        @media (max-width: 900px) {
-          .ow-logo-tagline {
-            display: none;
-          }
-          .ow-desktop-nav {
-            display: none;
-          }
+        .ow-drawer-lang-btn:hover {
+          border-color: var(--brand-blue);
+          color: var(--brand-blue);
+        }
+
+        /* Aligned strictly with AppNav rail breakpoint (1024px) */
+        @media (max-width: 1024px) {
           .ow-mobile-menu-btn {
-            display: flex;
+            display: inline-flex;
           }
-          .ow-mobile-backdrop {
-            display: block;
+          .ow-mobile-only-btn {
+            display: inline-flex;
           }
-          .ow-mobile-drawer {
-            display: flex;
-            flex-direction: column;
+          .ow-header-icon-btn {
+            width: 44px;
+            height: 44px;
           }
         }
 
         @media (max-width: 480px) {
-          .ow-logo-text {
-            font-size: 1.85rem;
-          }
-          .ow-online-count-label {
+          .ow-online-suffix {
             display: none;
+          }
+          .ow-logo-text {
+            font-size: 1.2rem;
+          }
+          .ow-header-container {
+            gap: 0.5rem;
+            padding-left: max(0.75rem, var(--safe-left));
+            padding-right: max(0.75rem, var(--safe-right));
+          }
+        }
+
+        @media (max-height: 500px) and (orientation: landscape) {
+          .ow-header-container {
+            height: 50px;
           }
         }
       `}</style>

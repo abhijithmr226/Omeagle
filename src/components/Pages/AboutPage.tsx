@@ -37,8 +37,8 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onBack }) => (
       </p>
       <p>
         Omeagle was built to fill that gap: a modern, safe, and completely free <strong>Omegle alternative</strong>{' '}
-        powered by cutting-edge WebRTC technology, real-time AI moderation, and a global matching system
-        that connects people across 190+ countries in under 3 seconds.
+        powered by encrypted WebRTC technology, MatchBlur privacy controls, and a fast global matching system
+        that connects people across browsers with zero registration.
       </p>
     </section>
 
@@ -103,8 +103,8 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onBack }) => (
         <div className="about-feature">
           <Users size={24} />
           <div>
-            <strong>AI-Powered Safety</strong>
-            <p>Real-time AI moderation detects and blocks inappropriate content before it reaches your screen.</p>
+            <strong>Privacy &amp; Safety Controls</strong>
+            <p>Optional MatchBlur keeps incoming video hidden until you reveal it, with one-tap report, block, and automatic cooldowns.</p>
           </div>
         </div>
         <div className="about-feature">
@@ -145,8 +145,8 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onBack }) => (
       <p>
         Safety is not an afterthought on Omeagle — it is built into every layer of the platform.
         All video streams use <strong>WebRTC end-to-end encryption</strong>. We do not record, store,
-        or review your conversations. An AI moderation system monitors for policy violations in real-time.
-        Every user can report or block any partner instantly.
+        or review your conversations. MatchBlur lets you control when incoming video is revealed, and
+        every user can report or block any partner immediately to prevent future rematches.
       </p>
       <p>
         Read our full <Link to="/safety">Safety Guide</Link> and{' '}

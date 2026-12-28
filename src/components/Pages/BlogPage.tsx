@@ -81,7 +81,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({ onBack, initialArticle }) =>
       date: 'July 23, 2026',
       readTime: '8 min read',
       title: 'What Replaced Omegle? Top 5 Next-Gen Stranger Video Chat Platforms',
-      description: 'Wondering what website replaced Omegle? Here are the top 5 next-generation random video chat platforms with zero signup and AI safety.',
+      description: 'Wondering what website replaced Omegle? Here are the top 5 next-generation random video chat platforms with zero signup and built-in privacy controls.',
     },
     {
       id: 'is-random-video-chat-safe',
@@ -194,8 +194,8 @@ export const BlogPage: React.FC<BlogPageProps> = ({ onBack, initialArticle }) =>
               <li><a href="#features">Features That Make Omeagle Stand Out</a></li>
               <li><a href="#video-vs-text">Video Chat vs Text Chat: Which Is Right for You?</a></li>
               <li><a href="#safety">Safety and Privacy on Omeagle</a></li>
-              <li><a href="#ai-moderation">How AI Moderation Keeps Conversations Safe</a></li>
-              <li><a href="#moderation-report">Moderation Transparency Report — Q2 2026</a></li>
+              <li><a href="#privacy-controls">How MatchBlur &amp; Reporting Keep Conversations Safe</a></li>
+              <li><a href="#safety-architecture">Safety &amp; Privacy Architecture</a></li>
               <li><a href="#mobile">Using Omeagle on Mobile Devices</a></li>
               <li><a href="#tips">Tips for Better Conversations with Strangers</a></li>
               <li><a href="#stay-safe">How to Stay Safe While Chatting Online</a></li>
@@ -211,7 +211,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({ onBack, initialArticle }) =>
         <section id="what-is-omeagle" className="blog-section" itemProp="articleBody">
           <h2>What Is Omeagle?</h2>
           <p>
-            Omeagle is a <strong>free random video chat platform</strong> that lets you talk to strangers from around the world instantly. Built as a modern alternative to Omegle, Omeagle combines real-time video calling, text chat, and AI-powered moderation into one seamless experience.
+            Omeagle is a <strong>free random video chat platform</strong> that lets you talk to strangers from around the world instantly. Built as a modern alternative to Omegle, Omeagle combines real-time peer-to-peer video calling, text chat, and user-controlled safety tools into one seamless experience.
           </p>
           <p>
             Unlike traditional social media apps that require profiles, friend requests, and personal information, Omeagle takes a different approach. You click <strong>Start</strong>, and within seconds you are connected to a random person somewhere in the world. No account. No sign up. No personal data required.
@@ -290,8 +290,8 @@ export const BlogPage: React.FC<BlogPageProps> = ({ onBack, initialArticle }) =>
             </div>
             <div className="feature-card">
               <Users size={24} />
-              <h3>AI Moderation</h3>
-              <p>Built-in AI detection helps keep conversations appropriate and safe for everyone.</p>
+              <h3>Safety Controls</h3>
+              <p>MatchBlur privacy shield, instant report and pair-blocking, and automatic repeat-report cooldowns.</p>
             </div>
           </div>
         </section>
@@ -418,61 +418,61 @@ export const BlogPage: React.FC<BlogPageProps> = ({ onBack, initialArticle }) =>
           </div>
         </section>
 
-        <section id="ai-moderation" className="blog-section">
-          <h2>How AI Moderation Keeps Conversations Safe</h2>
+        <section id="privacy-controls" className="blog-section">
+          <h2>How MatchBlur &amp; Reporting Keep Conversations Safe</h2>
           <p>
-            One of Omeagle's biggest advantages over older random chat platforms is its <strong>AI-powered moderation system</strong>. Here is what it does:
+            Instead of requiring invasive accounts or storing recordings on a database, Omeagle focuses on <strong>real-time user controls and anonymous abuse prevention</strong>:
           </p>
           <ul>
-            <li><strong>Visual Content Detection</strong> — AI analyzes video frames in real-time to detect inappropriate content before it is displayed.</li>
-            <li><strong>Keyword Filtering</strong> — Text messages are scanned for offensive or harmful language. flagged content triggers automatic warnings.</li>
-            <li><strong>Behavioral Analysis</strong> — The system tracks patterns of behavior to identify and restrict users who repeatedly violate guidelines.</li>
-            <li><strong>Instant Disconnection</strong> — When violations are detected, the chat is immediately ended and the offending user is flagged for review.</li>
+            <li><strong>MatchBlur Privacy Shield</strong> — Optional blurred preview lets you decide when to reveal or view video, giving you immediate visual comfort on every new match.</li>
+            <li><strong>One-Tap Skip &amp; Disconnect</strong> — End any conversation immediately with Next or Stop — no explanations or waiting required.</li>
+            <li><strong>Instant Report &amp; Pair-Blocking</strong> — Reporting a peer disconnects the chat and blocks both sides from re-matching during the session.</li>
+            <li><strong>Repeat-Report Cooldowns</strong> — When multiple distinct reporters flag the same peer, matching is automatically paused for 10 minutes using ephemeral hashed identifiers.</li>
           </ul>
           <p>
-            This multi-layered approach means that harmful content is caught and stopped in real-time, making Omeagle one of the <Link to="/">safest random chat platforms</Link> available.
+            This approach protects your anonymity while still giving you fast, practical tools to deal with bad actors on <Link to="/">Omeagle</Link>.
           </p>
         </section>
 
-        <section id="moderation-report" className="blog-section">
-          <h2>Moderation Transparency Report — Q2 2026</h2>
+        <section id="safety-architecture" className="blog-section">
+          <h2>Safety &amp; Privacy Architecture</h2>
           <p>
-            Omeagle is committed to transparency about how we keep our platform safe. Here are our moderation metrics for Q2 2026:
+            Here is how Omeagle protects your privacy and handles safety without collecting accounts or storing chats:
           </p>
           <div className="feature-grid">
             <div className="feature-card">
               <Shield size={24} />
-              <h3>98.4% Detection Rate</h3>
-              <p>AI moderation successfully detected and blocked 98.4% of inappropriate content before it reached users.</p>
+              <h3>Zero Database Storage</h3>
+              <p>Chat messages, profiles, and match history live only in ephemeral memory and disappear when you disconnect.</p>
             </div>
             <div className="feature-card">
               <Zap size={24} />
-              <h3>&lt; 2 Second Response</h3>
-              <p>Average time from violation detection to chat disconnection is under 2 seconds.</p>
+              <h3>Encrypted WebRTC</h3>
+              <p>Audio and video streams use standard WebRTC DTLS/SRTP encryption directly between peers whenever network routing allows.</p>
             </div>
             <div className="feature-card">
               <Users size={24} />
-              <h3>47,200 Reports Processed</h3>
-              <p>Community reports reviewed in Q2. 89% were validated and resulted in user restrictions.</p>
+              <h3>Mutual Pair-Blocking</h3>
+              <p>Reporting a peer immediately breaks the room and prevents that pair from matching again in the current session.</p>
             </div>
             <div className="feature-card">
               <Globe size={24} />
-              <h3>12,400 Accounts Banned</h3>
-              <p>Repeat offenders permanently banned. 62% were bot or spam accounts.</p>
+              <h3>3-Strike Cooldowns</h3>
+              <p>Three independent reports against the same hashed network ID trigger an automatic 10-minute matching pause.</p>
             </div>
             <div className="feature-card">
               <MessageCircle size={24} />
-              <h3>1.2M Chats Monitored</h3>
-              <p>Total text and video conversations moderated by our AI system in Q2 2026.</p>
+              <h3>Rate Limiting</h3>
+              <p>Built-in WebSocket and message rate limits help curb spam bots and automated flooding without needing CAPTCHAs or logins.</p>
             </div>
             <div className="feature-card">
               <Smartphone size={24} />
-              <h3>Median Ban: 8 Minutes</h3>
-              <p>From first violation to account restriction. Faster than any competitor in the space.</p>
+              <h3>Browser-Level Control</h3>
+              <p>Camera and microphone access stays strictly under your browser permissions and can be muted or revoked anytime.</p>
             </div>
           </div>
           <p>
-            These numbers represent our ongoing commitment to maintaining a safe environment. We publish these reports quarterly to keep our community informed about our moderation efforts.
+            We prefer to state exactly how our controls work rather than publish unverified detection percentages or store user recordings for review.
           </p>
         </section>
 
@@ -615,9 +615,9 @@ export const BlogPage: React.FC<BlogPageProps> = ({ onBack, initialArticle }) =>
                   <td>Free with ads / premium</td>
                 </tr>
                 <tr>
-                  <td>Content moderation</td>
-                  <td>AI real-time</td>
-                  <td>Report-based</td>
+                  <td>Safety tools</td>
+                  <td>MatchBlur + block/cooldown</td>
+                  <td>Account/report-based</td>
                 </tr>
               </tbody>
             </table>
@@ -690,7 +690,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({ onBack, initialArticle }) =>
 
           <div className="faq-item">
             <h3>Is Omeagle safe?</h3>
-            <p>Omeagle uses AI-powered moderation, keyword filtering, and a report/block system to keep conversations safe. Your video streams are encrypted, and no conversations are recorded or stored. You can report or block any user at any time.</p>
+            <p>Omeagle combines encrypted peer-to-peer WebRTC streams, an optional MatchBlur privacy shield, instant report and pair-blocking, and automatic 10-minute cooldowns after repeat reports. No conversations are recorded or stored, and you can disconnect or block any user immediately.</p>
           </div>
 
           <div className="faq-item">
@@ -788,7 +788,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({ onBack, initialArticle }) =>
         .blog-toc li { font-size: 0.9rem; margin-bottom: 0.4rem; break-inside: avoid; }
         .blog-toc a { color: var(--brand-blue); text-decoration: none; font-weight: 500; }
         .blog-toc a:hover { text-decoration: underline; }
-        .blog-section { margin-bottom: 2.5rem; }
+        .blog-section { margin-bottom: 2.5rem; scroll-margin-top: calc(var(--header-height, 60px) + var(--safe-top, 0px) + 1rem); }
         .blog-section h2 { font-size: 1.6rem; margin-bottom: 1rem; padding-top: 0.5rem; }
         .blog-section h3 { font-size: 1.15rem; margin: 1.5rem 0 0.75rem; color: var(--text-primary); }
         .blog-section p { margin-bottom: 1rem; line-height: 1.75; color: var(--text-secondary); font-size: 1.02rem; }
@@ -867,18 +867,18 @@ export const BlogPage: React.FC<BlogPageProps> = ({ onBack, initialArticle }) =>
               <Zap size={20} />
               <div>
                 <strong>Our Pick: #1 Omegle Alternative</strong>
-                <p>Free, no registration, AI-moderated, end-to-end encrypted. Works on all devices.</p>
+                <p>Free, no registration, MatchBlur &amp; block controls, encrypted WebRTC. Works on all devices.</p>
               </div>
             </div>
             <p>
-              <strong>Omeagle</strong> (<Link to="/">omeagle.online</Link>) is the top-rated Omegle alternative in 2026. Built from the ground up with modern WebRTC technology, it offers everything Omegle had — plus the features it was missing: real-time AI moderation, gender and country filters, interest matching, end-to-end encrypted video, and a fully mobile-optimized design.
+              <strong>Omeagle</strong> (<Link to="/">omeagle.online</Link>) is a leading Omegle alternative in 2026. Built from the ground up with modern WebRTC technology, it offers everything Omegle had — plus MatchBlur privacy controls, gender and country filters, interest matching, encrypted peer-to-peer video, and a mobile-optimized browser design.
             </p>
             <p><strong>Key features:</strong></p>
             <ul>
               <li>✅ 100% free — no coins, no credits, no premium tiers</li>
               <li>✅ No registration or sign up required</li>
               <li>✅ Both video chat and text chat modes</li>
-              <li>✅ AI-powered content moderation</li>
+              <li>✅ Instant report, mutual pair-blocking, and repeat-report cooldowns</li>
               <li>✅ Country, gender, and interest-based matching</li>
               <li>✅ End-to-end encrypted peer-to-peer video</li>
               <li>✅ Works on iPhone, Android, and desktop browsers</li>
@@ -941,7 +941,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({ onBack, initialArticle }) =>
 
             <h2>Our Recommendation</h2>
             <p>
-              For the best free, no-registration <strong>Omegle alternative</strong> experience in 2026, <strong>Omeagle</strong> is the clear winner. It matches the original Omegle experience while fixing everything that made Omegle frustrating — no account required, genuine AI moderation, and full mobile support with a beautiful interface.
+              For the best free, no-registration <strong>Omegle alternative</strong> experience in 2026, <strong>Omeagle</strong> is built for simplicity and privacy — no account required, encrypted WebRTC video, instant report and pair-blocking controls, and full mobile browser support.
             </p>
             <div className="blog-cta">
               <h2>Ready to Try the Best Omegle Alternative?</h2>
@@ -1016,7 +1016,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({ onBack, initialArticle }) =>
 
             <h2>7. Use a Platform with Real Moderation</h2>
             <p>
-              Not all random chat platforms are equal. Choose platforms that actively moderate content using AI and human review. Omeagle uses <strong>real-time AI moderation</strong> that detects and blocks inappropriate content before it appears on your screen. Unmoderated platforms expose you to far higher risk.
+              Not all random chat platforms are equal. Choose platforms that give you strong privacy and fast reporting controls. Omeagle includes a <strong>MatchBlur privacy shield</strong>, instant one-tap disconnection, mutual pair-blocking, and automatic cooldowns after repeated community reports — without storing video recordings.
             </p>
 
             <h2>8. Keep Your Device's Camera Permissions Tight</h2>
@@ -1055,7 +1055,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({ onBack, initialArticle }) =>
 
             <div className="blog-cta">
               <h2>Chat Safely on Omeagle</h2>
-              <p>Omeagle is designed with your safety first. AI moderation, anonymous by default, end-to-end encrypted. No registration required.</p>
+              <p>Omeagle is designed with your privacy first. MatchBlur shield, report &amp; block controls, encrypted WebRTC. No registration required.</p>
               <div className="blog-cta-buttons">
                 <Link to="/" className="blog-btn-primary"><Video size={18} style={{marginRight:'0.5rem'}} /> Start Safe Video Chat</Link>
                 <Link to="/safety" className="blog-btn-secondary"><Shield size={18} style={{marginRight:'0.5rem'}} /> Read Safety Guide</Link>
@@ -1108,7 +1108,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({ onBack, initialArticle }) =>
                   <tr><td>Free gender filter</td><td style={{color:'var(--brand-blue)',fontWeight:700}}>✅ Free</td><td>❌ Coins required</td><td>❌ N/A</td><td>❌ Paid</td></tr>
                   <tr><td>Free country filter</td><td style={{color:'var(--brand-blue)',fontWeight:700}}>✅ Free</td><td>✅ Free</td><td>❌ N/A</td><td>❌ N/A</td></tr>
                   <tr><td>Interest matching</td><td style={{color:'var(--brand-blue)',fontWeight:700}}>✅ Free</td><td>❌ No</td><td>❌ No</td><td>❌ No</td></tr>
-                  <tr><td>AI moderation</td><td style={{color:'var(--brand-blue)',fontWeight:700}}>✅ Real-time</td><td>⚠️ Basic</td><td>⚠️ Basic</td><td>⚠️ Basic</td></tr>
+                  <tr><td>Safety controls</td><td style={{color:'var(--brand-blue)',fontWeight:700}}>✅ MatchBlur + Block/Cooldown</td><td>⚠️ Account reports</td><td>⚠️ Automated/Account</td><td>⚠️ Account reports</td></tr>
                   <tr><td>WebRTC encryption</td><td style={{color:'var(--brand-blue)',fontWeight:700}}>✅ Yes</td><td>❌ No</td><td>❌ No</td><td>❌ No</td></tr>
                   <tr><td>Zero data retention</td><td style={{color:'var(--brand-blue)',fontWeight:700}}>✅ Yes</td><td>❌ No</td><td>❌ No</td><td>❌ No</td></tr>
                   <tr><td>Cost</td><td style={{color:'var(--brand-blue)',fontWeight:700}}>Free</td><td>Freemium</td><td>Free</td><td>Freemium</td></tr>
@@ -1136,7 +1136,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({ onBack, initialArticle }) =>
             <ul>
               <li><strong>The app problem:</strong> OmeTV's website on mobile redirects to the App Store or Google Play. The browser version exists but performs poorly — video drops, matching delays, cluttered interface. If you want phone access without downloading anything, OmeTV is not the right choice.</li>
               <li><strong>The coin problem:</strong> OmeTV's gender filter — one of the most-requested features — requires purchasing coins. There is no free gender preference. On Omeagle, gender <em>and</em> country filters are completely free, always.</li>
-              <li><strong>The moderation gap:</strong> OmeTV uses a basic report-and-review system with no real-time AI detection. Inappropriate content reaches your screen before it can be flagged.</li>
+              <li><strong>The privacy trade-off:</strong> OmeTV ties sessions to a social login or app install, whereas Omeagle lets you stay anonymous in your browser with instant report and pair-blocking controls.</li>
             </ul>
 
             <h2>The Problem with Chatroulette in 2026</h2>
@@ -1167,7 +1167,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({ onBack, initialArticle }) =>
             <ul>
               <li><strong>Browser-first by design</strong> — built for the web, not ported from an app. Works in Chrome, Firefox, Edge, and Safari on any device.</li>
               <li><strong>Free filters that competitors charge for</strong> — gender, country, and interest tag matching are all free. No coins, credits, or subscription tiers.</li>
-              <li><strong>Real-time AI moderation</strong> — violations are caught and sessions terminated before content reaches the other user, not after a manual report.</li>
+              <li><strong>MatchBlur &amp; repeat-report cooldowns</strong> — optional blurred video entry, one-tap pair-blocking, and automatic 10-minute cooldowns after repeat reports without storing recordings.</li>
               <li><strong>WebRTC peer-to-peer encryption</strong> — your video travels directly between devices. Not recorded. Not stored. Not reviewable by anyone.</li>
             </ul>
 
@@ -1192,7 +1192,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({ onBack, initialArticle }) =>
             <h2>Is Omeagle Safe?</h2>
             <p>
               Yes. Safety is built into every layer: an 18+ age gate on every session, a report button
-              during every chat, a block system, real-time AI moderation, and zero data storage. Omeagle
+              during every chat, mutual pair-blocking, repeat-report cooldowns, MatchBlur privacy shielding, and zero database storage. Omeagle
               does not build profiles, store conversation history, or collect personally identifiable
               information. For the full picture, read the{' '}
               <Link to="/safety">Safety Guide</Link>.
@@ -1273,7 +1273,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({ onBack, initialArticle }) =>
               <li>Gender and country filters — free, no account needed</li>
               <li>Interest tag matching — free</li>
               <li>Both video chat and text chat modes</li>
-              <li>Real-time AI moderation</li>
+              <li>MatchBlur privacy shield, instant pair-blocking &amp; repeat-report cooldowns</li>
               <li>WebRTC end-to-end encryption</li>
               <li>Full mobile browser support — no app download</li>
               <li>Zero data collected or retained</li>
@@ -1332,9 +1332,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({ onBack, initialArticle }) =>
               click Start). Both are legitimate business reasons.
             </p>
             <p>
-              Omeagle solves the moderation problem differently — with <strong>real-time AI content
-              moderation</strong> rather than friction-based account requirements. The result: genuine
-              anonymity with genuine safety. You do not have to choose between the two.
+              Omeagle approaches safety without forcing accounts — combining <strong>encrypted peer-to-peer video, MatchBlur privacy shielding, rate limiting, mutual pair-blocking, and automatic repeat-report cooldowns</strong>. You get practical controls without giving up anonymity.
             </p>
 
             <h2>Getting Started With No Sign Up</h2>

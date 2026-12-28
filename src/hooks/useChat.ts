@@ -25,6 +25,10 @@ export function useChat() {
   }, []);
 
   const clearMessages = useCallback(() => {
+    if (typingTimeoutRef.current) {
+      clearTimeout(typingTimeoutRef.current);
+      typingTimeoutRef.current = null;
+    }
     setMessages([]);
     setIsStrangerTyping(false);
   }, []);

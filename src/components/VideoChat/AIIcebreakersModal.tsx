@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Sparkles, MessageCircle, Gamepad2, Languages, X, Copy, Check, Shuffle } from 'lucide-react';
+import { lockBodyScroll } from '../../lib/scrollLock';
 
 interface AIIcebreakersModalProps {
   isOpen: boolean;
@@ -42,6 +43,19 @@ export const AIIcebreakersModal: React.FC<AIIcebreakersModalProps> = ({
   const [activeTab, setActiveTab] = useState<'icebreakers' | 'games' | 'translation'>('icebreakers');
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
 
+  React.useEffect(() => {
+    if (!isOpen) return;
+    const releaseScroll = lockBodyScroll();
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onEsc);
+    return () => {
+      releaseScroll();
+      window.removeEventListener('keydown', onEsc);
+    };
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   const handleCopyOrSend = (text: string, idx: number) => {
@@ -55,15 +69,15 @@ export const AIIcebreakersModal: React.FC<AIIcebreakersModalProps> = ({
   };
 
   return (
-    <div className="ai-modal-backdrop" onClick={onClose}>
+    <div className="ai-modal-backdrop" onClick={onClose} role="dialog" aria-modal="true" aria-label="Conversation starters and mini-games">
       <div className="ai-modal-card" onClick={e => e.stopPropagation()}>
         {/* Header */}
         <div className="ai-modal-header">
           <div className="ai-header-title">
-            <Sparkles size={20} className="text-purple" />
+            <Sparkles size={20} />
             <div>
-              <h3>AI Conversation Spark &amp; Games</h3>
-              <p>Break the ice instantly with smart conversation starters</p>
+              <h3>Conversation Sparks &amp; Games</h3>
+              <p>Break the ice with starters, mini-games, and quick phrases</p>
             </div>
           </div>
           <button className="close-btn" onClick={onClose} aria-label="Close modal">
