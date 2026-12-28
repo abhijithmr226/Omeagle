@@ -56,6 +56,13 @@ class RealtimeClient {
   private inviteStatusListeners = new Set<(status: { type: 'sent' | 'declined' | 'unavailable'; id?: string }) => void>();
   private errorListeners = new Set<(message: string) => void>();
   private roomHandlers = new Map<string, RoomEventHandlers>();
+  private earlyRoomSignals = new Map<string, Array<{
+    type: 'offer' | 'answer' | 'ice';
+    payload: unknown;
+    senderId: string;
+    signalId?: string;
+    ts: number;
+  }>>();
 
   private getWsUrl(): string {
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -310,33 +317,39 @@ class RealtimeClient {
       case 'signal:offer': {
         const roomId = typeof msg.roomId === 'string' ? msg.roomId : '';
         const handler = roomId ? this.roomHandlers.get(roomId) : undefined;
-        handler?.onOffer(
-          msg.offer as RTCSessionDescriptionInit,
-          String(msg.senderId ?? ''),
-          typeof msg.signalId === 'string' ? msg.signalId : undefined
-        );
+        const senderId = String(msg.senderId ?? '');
+        const signalId = typeof msg.signalId === 'string' ? msg.signalId : undefined;
+        if (handler) {
+          handler.onOffer(msg.offer as RTCSessionDescriptionInit, senderId, signalId);
+        } else if (roomId) {
+          this.bufferRoomSignal(roomId, 'offer', msg.offer, senderId, signalId);
+        }
         break;
       }
 
       case 'signal:answer': {
         const roomId = typeof msg.roomId === 'string' ? msg.roomId : '';
         const handler = roomId ? this.roomHandlers.get(roomId) : undefined;
-        handler?.onAnswer(
-          msg.answer as RTCSessionDescriptionInit,
-          String(msg.senderId ?? ''),
-          typeof msg.signalId === 'string' ? msg.signalId : undefined
-        );
+        const senderId = String(msg.senderId ?? '');
+        const signalId = typeof msg.signalId === 'string' ? msg.signalId : undefined;
+        if (handler) {
+          handler.onAnswer(msg.answer as RTCSessionDescriptionInit, senderId, signalId);
+        } else if (roomId) {
+          this.bufferRoomSignal(roomId, 'answer', msg.answer, senderId, signalId);
+        }
         break;
       }
 
       case 'signal:ice': {
         const roomId = typeof msg.roomId === 'string' ? msg.roomId : '';
         const handler = roomId ? this.roomHandlers.get(roomId) : undefined;
-        handler?.onIceCandidate(
-          msg.candidate as RTCIceCandidateInit,
-          String(msg.senderId ?? ''),
-          typeof msg.signalId === 'string' ? msg.signalId : undefined
-        );
+        const senderId = String(msg.senderId ?? '');
+        const signalId = typeof msg.signalId === 'string' ? msg.signalId : undefined;
+        if (handler) {
+          handler.onIceCandidate(msg.candidate as RTCIceCandidateInit, senderId, signalId);
+        } else if (roomId) {
+          this.bufferRoomSignal(roomId, 'ice', msg.candidate, senderId, signalId);
+        }
         break;
       }
 
@@ -481,12 +494,50 @@ class RealtimeClient {
     };
   }
 
+  private bufferRoomSignal(
+    roomId: string,
+    type: 'offer' | 'answer' | 'ice',
+    payload: unknown,
+    senderId: string,
+    signalId?: string
+  ): void {
+    const now = Date.now();
+    // Prune stale buffers older than 6s
+    for (const [key, list] of this.earlyRoomSignals.entries()) {
+      const fresh = list.filter(item => now - item.ts < 6000);
+      if (fresh.length === 0) this.earlyRoomSignals.delete(key);
+      else this.earlyRoomSignals.set(key, fresh);
+    }
+    const bucket = this.earlyRoomSignals.get(roomId) || [];
+    if (bucket.length < 40) {
+      bucket.push({ type, payload, senderId, signalId, ts: now });
+      this.earlyRoomSignals.set(roomId, bucket);
+    }
+  }
+
   registerRoom(roomId: string, handlers: RoomEventHandlers): () => void {
     this.roomHandlers.set(roomId, handlers);
+    const buffered = this.earlyRoomSignals.get(roomId);
+    if (buffered && buffered.length > 0) {
+      this.earlyRoomSignals.delete(roomId);
+      queueMicrotask(() => {
+        if (this.roomHandlers.get(roomId) !== handlers) return;
+        for (const item of buffered) {
+          if (item.type === 'offer') {
+            handlers.onOffer(item.payload as RTCSessionDescriptionInit, item.senderId, item.signalId);
+          } else if (item.type === 'answer') {
+            handlers.onAnswer(item.payload as RTCSessionDescriptionInit, item.senderId, item.signalId);
+          } else {
+            handlers.onIceCandidate(item.payload as RTCIceCandidateInit, item.senderId, item.signalId);
+          }
+        }
+      });
+    }
     return () => {
       if (this.roomHandlers.get(roomId) === handlers) {
         this.roomHandlers.delete(roomId);
       }
+      this.earlyRoomSignals.delete(roomId);
     };
   }
 

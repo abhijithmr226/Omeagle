@@ -62,6 +62,7 @@ const MAX_ICE_RESTARTS = 2;
 
 export class PeerConnectionManager {
   private pc: RTCPeerConnection | null = null;
+  private remoteStream: MediaStream | null = null;
   private disconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private statsTimer: ReturnType<typeof setInterval> | null = null;
   private iceRestartCount = 0;
@@ -137,9 +138,30 @@ export class PeerConnectionManager {
       }
     };
 
+    this.remoteStream = new MediaStream();
+
     pc.ontrack = (event) => {
-      const stream = event.streams?.[0] ?? new MediaStream([event.track]);
-      callbacks.onRemoteStream(stream);
+      if (pc !== this.pc) return;
+      if (event.streams && event.streams[0]) {
+        const incoming = event.streams[0];
+        if (!this.remoteStream) {
+          this.remoteStream = incoming;
+        } else {
+          incoming.getTracks().forEach((t) => {
+            if (!this.remoteStream!.getTracks().some(existing => existing.id === t.id)) {
+              this.remoteStream!.addTrack(t);
+            }
+          });
+        }
+      } else {
+        if (!this.remoteStream) {
+          this.remoteStream = new MediaStream();
+        }
+        if (!this.remoteStream.getTracks().some(existing => existing.id === event.track.id)) {
+          this.remoteStream.addTrack(event.track);
+        }
+      }
+      callbacks.onRemoteStream(this.remoteStream);
     };
 
     pc.onconnectionstatechange = () => {
@@ -203,6 +225,10 @@ export class PeerConnectionManager {
           clearTimeout(this.disconnectTimer);
           this.disconnectTimer = null;
         }
+        this.iceRestartCount = 0;
+        callbacks.onQualityChange?.('good');
+        callbacks.onConnectionStateChange('connected');
+        this.startStatsMonitor(pc, callbacks);
       }
     };
 
@@ -216,6 +242,11 @@ export class PeerConnectionManager {
   getVideoSender(): RTCRtpSender | null {
     if (!this.pc) return null;
     return this.pc.getSenders().find(s => s.track?.kind === 'video') || null;
+  }
+
+  getAudioSender(): RTCRtpSender | null {
+    if (!this.pc) return null;
+    return this.pc.getSenders().find(s => s.track?.kind === 'audio') || null;
   }
 
   close(): void {
@@ -232,6 +263,7 @@ export class PeerConnectionManager {
       try { this.pc.close(); } catch {}
       this.pc = null;
     }
+    this.remoteStream = null;
   }
 }
 
@@ -265,7 +297,14 @@ export async function handleOffer(
   if (pc.signalingState === 'closed') {
     throw new Error('Peer connection is closed');
   }
-  if (pc.signalingState !== 'stable' && pc.signalingState !== 'have-local-offer') {
+  if (pc.signalingState === 'have-local-offer') {
+    // Polite glare resolution: roll back local offer before applying remote offer
+    try {
+      await pc.setLocalDescription({ type: 'rollback' });
+    } catch {
+      // Ignore if browser rejects rollback and proceed
+    }
+  } else if (pc.signalingState !== 'stable') {
     console.warn('[webrtc] handleOffer ignored, current signaling state:', pc.signalingState);
     return pc.localDescription!;
   }
@@ -314,6 +353,34 @@ export function stopMediaStream(stream: MediaStream | null): void {
   }
 }
 
+function isPermissionError(err: unknown): boolean {
+  const name = err instanceof DOMException ? err.name : '';
+  const msg = err instanceof Error ? err.message.toLowerCase() : '';
+  return (
+    name === 'NotAllowedError' ||
+    name === 'PermissionDeniedError' ||
+    name === 'SecurityError' ||
+    msg.includes('permission denied') ||
+    msg.includes('permission dismissed')
+  );
+}
+
+function isBusyOrInterruptedError(err: unknown): boolean {
+  const name = err instanceof DOMException ? err.name : '';
+  const msg = err instanceof Error ? err.message.toLowerCase() : '';
+  return (
+    name === 'NotReadableError' ||
+    name === 'TrackStartError' ||
+    name === 'AbortError' ||
+    msg.includes('could not start video source') ||
+    msg.includes('device in use')
+  );
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
 export async function getLocalUserMedia(
   videoDeviceId?: string,
   audioDeviceId?: string,
@@ -342,31 +409,63 @@ export async function getLocalUserMedia(
     throw err;
   }
 
-  try {
-    return await navigator.mediaDevices.getUserMedia({
-      video: videoConstraints,
-      audio: audioConstraints,
-    });
-  } catch (err) {
-    const name = err instanceof DOMException ? err.name : '';
-    const msg = err instanceof Error ? err.message.toLowerCase() : '';
-    if (
-      name === 'NotAllowedError' ||
-      name === 'PermissionDeniedError' ||
-      name === 'SecurityError' ||
-      msg.includes('permission denied') ||
-      msg.includes('permission dismissed')
-    ) {
-      throw err;
-    }
+  const attempts: MediaStreamConstraints[] = [
+    { video: videoConstraints, audio: audioConstraints },
+  ];
 
+  // If specific deviceIds or ideal constraints fail, fall back cleanly
+  if (videoDeviceId || audioDeviceId || !audioOnly) {
+    attempts.push({
+      video: audioOnly ? false : { facingMode: 'user' },
+      audio: true,
+    });
+    attempts.push({
+      video: !audioOnly,
+      audio: true,
+    });
+  }
+
+  // Allow video-only fallback when microphone is locked/missing so video calls still work
+  if (!audioOnly) {
+    attempts.push({ video: true, audio: false });
+  }
+
+  let lastErr: unknown = null;
+
+  for (let i = 0; i < attempts.length; i++) {
     try {
-      return await navigator.mediaDevices.getUserMedia({ video: !audioOnly, audio: true });
-    } catch (fallbackErr) {
-      console.warn('[webrtc] Could not get media stream:', fallbackErr);
-      throw fallbackErr;
+      return await navigator.mediaDevices.getUserMedia(attempts[i]);
+    } catch (err) {
+      lastErr = err;
+      if (isPermissionError(err)) {
+        throw err;
+      }
+      // Give hardware camera a brief moment to release if it reported busy/interrupted
+      if (isBusyOrInterruptedError(err)) {
+        await sleep(i === 0 ? 450 : 300);
+      }
     }
   }
+
+  // One final retry with bare constraints after a longer release pause
+  if (isBusyOrInterruptedError(lastErr)) {
+    await sleep(600);
+    try {
+      return await navigator.mediaDevices.getUserMedia({ video: !audioOnly, audio: true });
+    } catch (retryErr) {
+      lastErr = retryErr;
+    }
+    if (!audioOnly) {
+      try {
+        return await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      } catch {
+        // Keep lastErr
+      }
+    }
+  }
+
+  console.warn('[webrtc] Could not get media stream:', lastErr);
+  throw lastErr;
 }
 
 export async function getMediaDevices(): Promise<MediaDeviceInfo[]> {

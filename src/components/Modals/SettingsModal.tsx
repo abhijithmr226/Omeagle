@@ -9,6 +9,7 @@ interface SettingsModalProps {
   onClose: () => void;
   settings: UserSettings;
   onSaveSettings: (s: UserSettings) => void;
+  activeStream?: MediaStream | null;
 }
 
 const GENDER_OPTIONS = [
@@ -28,7 +29,7 @@ const REGION_OPTIONS = [
 
 const POPULAR_INTERESTS = ['gaming', 'music', 'anime', 'movies', 'coding', 'travel', 'cricket', 'tech'];
 
-export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, settings, onSaveSettings }) => {
+export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, settings, onSaveSettings, activeStream }) => {
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
   const [videoDeviceId, setVideoDeviceId] = useState(settings.videoDeviceId || '');
   const [audioDeviceId, setAudioDeviceId] = useState(settings.audioDeviceId || '');
@@ -69,75 +70,114 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, s
 
   useEffect(() => {
     if (!isOpen) return;
-    if (!navigator.mediaDevices?.getUserMedia) {
-      setPreviewError('Camera preview is not supported in this browser.');
-      return;
-    }
 
     let isMounted = true;
+    let ownsStream = false;
     setPreviewError(null);
+
+    const attachAudioMeter = (stream: MediaStream) => {
+      const audioTrack = stream.getAudioTracks()[0];
+      if (!audioTrack) return;
+      try {
+        const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+        const ctx = new Ctx();
+        audioContextRef.current = ctx;
+        const source = ctx.createMediaStreamSource(stream);
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 256;
+        source.connect(analyser);
+
+        const dataArray = new Uint8Array(analyser.frequencyBinCount);
+        const updateMeter = () => {
+          if (!isMounted) return;
+          analyser.getByteFrequencyData(dataArray);
+          let sum = 0;
+          for (let i = 0; i < dataArray.length; i++) sum += dataArray[i];
+          const avg = sum / dataArray.length;
+          setAudioLevel(Math.min(100, Math.round((avg / 128) * 100)));
+          animFrameRef.current = requestAnimationFrame(updateMeter);
+        };
+        updateMeter();
+      } catch {
+        // Optional audio level meter
+      }
+    };
+
+    const cleanup = () => {
+      isMounted = false;
+      if (animFrameRef.current) {
+        cancelAnimationFrame(animFrameRef.current);
+        animFrameRef.current = null;
+      }
+      if (audioContextRef.current) {
+        audioContextRef.current.close().catch(() => {});
+        audioContextRef.current = null;
+      }
+      if (ownsStream && previewStreamRef.current) {
+        previewStreamRef.current.getTracks().forEach(t => { try { t.stop(); } catch {} });
+      }
+      previewStreamRef.current = null;
+      setAudioLevel(0);
+    };
+
+    const matchesActiveVideo = !videoDeviceId || videoDeviceId === (settings.videoDeviceId || '');
+    const matchesActiveAudio = !audioDeviceId || audioDeviceId === (settings.audioDeviceId || '');
+    const activeIsLive = Boolean(activeStream && activeStream.getVideoTracks().some(t => t.readyState === 'live'));
+
+    // Reuse active call stream so Settings never double-opens or locks the camera hardware
+    if (activeStream && activeIsLive && matchesActiveVideo && matchesActiveAudio) {
+      ownsStream = false;
+      previewStreamRef.current = activeStream;
+      if (previewVideoRef.current) {
+        previewVideoRef.current.srcObject = activeStream;
+        previewVideoRef.current.play().catch(() => {});
+      }
+      getMediaDevices().then(list => {
+        if (isMounted) setDevices(list);
+      });
+      attachAudioMeter(activeStream);
+      return cleanup;
+    }
+
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setPreviewError('Camera preview is not supported in this browser.');
+      return cleanup;
+    }
+
     const constraints: MediaStreamConstraints = {
       video: videoDeviceId ? { deviceId: { exact: videoDeviceId } } : { facingMode: 'user' },
       audio: audioDeviceId ? { deviceId: { exact: audioDeviceId } } : true,
     };
 
+    ownsStream = true;
     navigator.mediaDevices.getUserMedia(constraints)
       .then(stream => {
         if (!isMounted) {
-          stream.getTracks().forEach(t => t.stop());
+          stream.getTracks().forEach(t => { try { t.stop(); } catch {} });
           return;
         }
         previewStreamRef.current = stream;
         if (previewVideoRef.current) {
           previewVideoRef.current.srcObject = stream;
+          previewVideoRef.current.play().catch(() => {});
         }
-        // Re-enumerate so labels populate after permission grant
         getMediaDevices().then(list => {
           if (isMounted) setDevices(list);
         });
-
-        const audioTrack = stream.getAudioTracks()[0];
-        if (audioTrack) {
-          try {
-            const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-            const ctx = new Ctx();
-            audioContextRef.current = ctx;
-            const source = ctx.createMediaStreamSource(stream);
-            const analyser = ctx.createAnalyser();
-            analyser.fftSize = 256;
-            source.connect(analyser);
-
-            const dataArray = new Uint8Array(analyser.frequencyBinCount);
-            const updateMeter = () => {
-              analyser.getByteFrequencyData(dataArray);
-              let sum = 0;
-              for (let i = 0; i < dataArray.length; i++) sum += dataArray[i];
-              const avg = sum / dataArray.length;
-              setAudioLevel(Math.min(100, Math.round((avg / 128) * 100)));
-              animFrameRef.current = requestAnimationFrame(updateMeter);
-            };
-            updateMeter();
-          } catch {
-            // Optional audio level meter
-          }
-        }
+        attachAudioMeter(stream);
       })
-      .catch(() => {
-        if (isMounted) {
+      .catch((err: unknown) => {
+        if (!isMounted) return;
+        const name = err instanceof DOMException ? err.name : '';
+        if (name === 'NotReadableError' || name === 'TrackStartError') {
+          setPreviewError('Camera is currently busy in another app or tab. Close it to preview.');
+        } else {
           setPreviewError('Allow camera & microphone access to preview your devices.');
         }
       });
 
-    return () => {
-      isMounted = false;
-      if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
-      if (audioContextRef.current) audioContextRef.current.close().catch(() => {});
-      if (previewStreamRef.current) {
-        previewStreamRef.current.getTracks().forEach(t => t.stop());
-        previewStreamRef.current = null;
-      }
-    };
-  }, [isOpen, videoDeviceId, audioDeviceId]);
+    return cleanup;
+  }, [isOpen, videoDeviceId, audioDeviceId, activeStream, settings.videoDeviceId, settings.audioDeviceId]);
 
   useEffect(() => {
     if (!isOpen) return;

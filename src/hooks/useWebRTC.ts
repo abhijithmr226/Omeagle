@@ -75,6 +75,10 @@ export function useWebRTC() {
     return managerRef.current.getVideoSender();
   }, []);
 
+  const getAudioSender = useCallback((): RTCRtpSender | null => {
+    return managerRef.current.getAudioSender();
+  }, []);
+
   const cleanup = useCallback(() => {
     managerRef.current.close();
   }, []);
@@ -85,6 +89,7 @@ export function useWebRTC() {
     handleRemoteAnswer,
     handleRemoteICE,
     getVideoSender,
+    getAudioSender,
     cleanup,
   };
 }

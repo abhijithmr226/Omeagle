@@ -162,6 +162,7 @@ export const App: React.FC = () => {
   const pendingModeRef = useRef<'video' | 'text' | null>(null);
   const nextTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const initiatorTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const startRunIdRef = useRef(0);
   const handleMatchFoundRef = useRef<((callId: string, initiator: boolean, profile?: PartnerProfile | null, matchModeOverride?: 'video' | 'text') => Promise<void>) | null>(null);
 
   currentModeRef.current = mode;
@@ -405,10 +406,24 @@ export const App: React.FC = () => {
 
   const handleOffer = useCallback(async (offer: RTCSessionDescriptionInit) => {
     const callId = roomIdRef.current;
-    const localStream = localStreamRef.current;
-    if (!callId || !localStream) return;
     const channel = callChannelRef.current;
-    if (!channel) return;
+    if (!callId || !channel) return;
+
+    let localStream = localStreamRef.current;
+    if (!localStream && currentModeRef.current === 'video') {
+      const result = await media.startMedia(settings);
+      localStream = result.stream;
+      if (!localStream) {
+        const errMsg = media.handleError(result.error ?? new Error('no camera'));
+        setMediaError(errMsg);
+        chat.addSystemMessage(errMsg);
+        return;
+      }
+      localStreamRef.current = localStream;
+    }
+
+    if (!localStream || roomIdRef.current !== callId) return;
+
     try {
       await webrtc.setupReceiver(callId, localStream, offer, {
         sendOffer: channel.sendOffer,
@@ -428,7 +443,7 @@ export const App: React.FC = () => {
     } catch (err) {
       console.error('[app] handleOffer error:', err);
     }
-  }, [webrtc, handleStrangerDisconnected]);
+  }, [webrtc, media, settings, chat, handleStrangerDisconnected]);
 
   const handleMatchFound = useCallback(async (callId: string, initiator: boolean, profile?: PartnerProfile | null, matchModeOverride?: 'video' | 'text') => {
     const activeMode = matchModeOverride || (currentModeRef.current === 'text' ? 'text' : 'video');
@@ -489,13 +504,26 @@ export const App: React.FC = () => {
       onChannelStatus: (status) => {
         if (status !== 'SUBSCRIBED') return;
         if (initiator && activeMode === 'video') {
-          // Initiator in video mode: set up WebRTC; connectionStatus set by onConnectionStateChange
-          const localStream = localStreamRef.current;
           if (initiatorTimerRef.current) clearTimeout(initiatorTimerRef.current);
           initiatorTimerRef.current = setTimeout(async () => {
             initiatorTimerRef.current = null;
             const ch = callChannelRef.current;
-            if (roomIdRef.current !== callId || !ch || !localStream) return;
+            if (roomIdRef.current !== callId || !ch) return;
+
+            let localStream = localStreamRef.current;
+            if (!localStream) {
+              const result = await media.startMedia(settings);
+              localStream = result.stream;
+              if (!localStream) {
+                const errMsg = media.handleError(result.error ?? new Error('no camera'));
+                setMediaError(errMsg);
+                chat.addSystemMessage(errMsg);
+                return;
+              }
+              localStreamRef.current = localStream;
+            }
+            if (roomIdRef.current !== callId || !callChannelRef.current) return;
+
             try {
               await webrtc.setupInitiator(callId, localStream, {
                 sendOffer: ch.sendOffer,
@@ -515,7 +543,7 @@ export const App: React.FC = () => {
             } catch (err) {
               console.error('[app] WebRTC initiator error:', err);
             }
-          }, 500);
+          }, 300);
         } else {
           // Text mode or non-initiator: channel is ready, mark connected
           // (Non-initiator in video mode gets 'connected' from WebRTC onConnectionStateChange)
@@ -528,13 +556,14 @@ export const App: React.FC = () => {
     });
 
     callChannelRef.current = channel;
-  }, [chat, webrtc, handleOffer, handleStrangerDisconnected, settings.matchBlur, settings.adultRoom, social, resetMiniGame, applyMiniGameEvent]);
+  }, [chat, webrtc, media, settings, handleOffer, handleStrangerDisconnected, social, resetMiniGame, applyMiniGameEvent]);
 
   handleMatchFoundRef.current = handleMatchFound;
 
   const startChatRef = useRef<(chatMode: 'video' | 'text', adultRoomOverride?: boolean) => Promise<void>>();
 
   const startChat = useCallback(async (chatMode: 'video' | 'text', adultRoomOverride?: boolean) => {
+    const runId = ++startRunIdRef.current;
     clearPendingTimers();
     const useAdultRoom = adultRoomOverride !== undefined ? adultRoomOverride : Boolean(settings.adultRoom);
     if (adultRoomOverride !== undefined && adultRoomOverride !== Boolean(settings.adultRoom)) {
@@ -544,6 +573,7 @@ export const App: React.FC = () => {
       setIsVideoBlurred(true);
     }
     await cleanupCallChannel();
+    if (runId !== startRunIdRef.current) return;
     // Unlock AudioContext on user gesture so match chime works on mobile
     unlockAudio();
     setMode(chatMode);
@@ -560,6 +590,7 @@ export const App: React.FC = () => {
 
     if (chatMode === 'video') {
       const result = await media.startMedia(settings);
+      if (runId !== startRunIdRef.current) return;
       if (!result.stream) {
         const errMsg = media.handleError(result.error ?? new Error('no camera'));
         setMediaError(errMsg);
@@ -567,7 +598,10 @@ export const App: React.FC = () => {
         setConnectionStatus('idle');
         return;
       }
+      localStreamRef.current = result.stream;
     }
+
+    if (runId !== startRunIdRef.current) return;
 
     try {
       await joinQueue(chatMode, {
@@ -589,6 +623,7 @@ export const App: React.FC = () => {
   startChatRef.current = startChat;
 
   const handleStop = useCallback(async () => {
+    startRunIdRef.current += 1;
     clearPendingTimers();
     finalizeHistoryDuration();
     await leaveQueue();
@@ -600,6 +635,7 @@ export const App: React.FC = () => {
     roomIdRef.current = null;
     webrtc.cleanup();
     media.stopMedia();
+    localStreamRef.current = null;
     setRemoteStream(null);
     setPartnerProfile(null);
     setConnectionQuality(null);
@@ -1156,8 +1192,35 @@ export const App: React.FC = () => {
           </Routes>
 
           <Footer onOpenPage={openPage} />
-          <SettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)}
-            settings={settings} onSaveSettings={updateSettings} />
+          <SettingsModal
+            isOpen={isSettingsOpen}
+            onClose={() => setIsSettingsOpen(false)}
+            settings={settings}
+            activeStream={media.localStream}
+            onSaveSettings={(nextSettings) => {
+              const deviceChanged =
+                (nextSettings.videoDeviceId || '') !== (settings.videoDeviceId || '') ||
+                (nextSettings.audioDeviceId || '') !== (settings.audioDeviceId || '');
+              updateSettings(nextSettings);
+              if (deviceChanged && mode === 'video' && media.localStream) {
+                void media.startMedia(nextSettings, { forceRestart: true }).then((result) => {
+                  if (result.stream) {
+                    localStreamRef.current = result.stream;
+                    const newVideo = result.stream.getVideoTracks()[0];
+                    const videoSender = webrtc.getVideoSender();
+                    if (newVideo && videoSender) {
+                      videoSender.replaceTrack(newVideo).catch(() => {});
+                    }
+                    const newAudio = result.stream.getAudioTracks()[0];
+                    const audioSender = webrtc.getAudioSender();
+                    if (newAudio && audioSender) {
+                      audioSender.replaceTrack(newAudio).catch(() => {});
+                    }
+                  }
+                });
+              }
+            }}
+          />
           <PreferencesModal isOpen={isPrefsOpen} onClose={() => setIsPrefsOpen(false)}
             settings={settings} onSave={updateSettings} />
           <ReportModal isOpen={isReportOpen} onClose={() => setIsReportOpen(false)}

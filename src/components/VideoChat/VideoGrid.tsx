@@ -206,24 +206,42 @@ export const VideoGrid: React.FC<VideoGridProps> = React.memo(({
     };
   }, [mobileMoreOpen, reactionsOpen]);
 
-  // Attach remote stream safely (handles iOS/Safari autoplay policy)
+  // Attach remote stream safely (handles iOS/Safari autoplay policy & track arrival timing)
   useEffect(() => {
     const el = remoteVideoRef.current;
     if (!el) return;
-    el.srcObject = remoteStream;
-    if (remoteStream) {
-      el.play().catch(() => {});
+    if (el.srcObject !== remoteStream) {
+      el.srcObject = remoteStream;
     }
-  }, [remoteStream]);
+    if (!remoteStream) return;
+    const tryPlay = () => {
+      el.play().catch(() => {});
+    };
+    tryPlay();
+    el.addEventListener('loadedmetadata', tryPlay);
+    el.addEventListener('canplay', tryPlay);
+    return () => {
+      el.removeEventListener('loadedmetadata', tryPlay);
+      el.removeEventListener('canplay', tryPlay);
+    };
+  }, [remoteStream, isConnected]);
 
   // Attach local stream safely
   useEffect(() => {
     const el = localVideoRef.current;
     if (!el) return;
-    el.srcObject = localStream;
-    if (localStream) {
-      el.play().catch(() => {});
+    if (el.srcObject !== localStream) {
+      el.srcObject = localStream;
     }
+    if (!localStream) return;
+    const tryPlay = () => {
+      el.play().catch(() => {});
+    };
+    tryPlay();
+    el.addEventListener('loadedmetadata', tryPlay);
+    return () => {
+      el.removeEventListener('loadedmetadata', tryPlay);
+    };
   }, [localStream]);
 
   // Sync fullscreen state when exited via Esc or OS gesture

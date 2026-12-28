@@ -16,15 +16,12 @@ import {
   Tablet,
   Eye,
   EyeOff,
-  ShieldAlert,
-  Play,
-  Shuffle,
-  Volume2,
-  VolumeX
+  ShieldAlert
 } from 'lucide-react';
 import type { UserSettings } from '../types/chat';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { STATIC_PAGE_SEO } from '../data/seoPages';
+import { SpinningGlobe } from './VideoChat/SpinningGlobe';
 
 interface LandingPageProps {
   onStartChat: (mode: 'video' | 'text') => void;
@@ -42,6 +39,12 @@ const HERO_VIDEO_IDS = [
   'r95xlWYdtJc',
   'xThw5yRmJ9Y',
   'wuFtsVIcUdY',
+];
+
+const HERO_FRAME_CANDIDATES = (videoId: string) => [
+  `https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg`,
+  `https://i.ytimg.com/vi/${videoId}/sddefault.jpg`,
+  `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
 ];
 
 function pickDifferentRandomIndex(current: number, total: number): number {
@@ -137,21 +140,30 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   const [interests, setInterests] = useState<string[]>(settings.interests || []);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [videoIdx, setVideoIdx] = useState<number>(() => Math.floor(Math.random() * HERO_VIDEO_IDS.length));
-  const [videoSoundOn, setVideoSoundOn] = useState(false);
+  const [frameQualityMap, setFrameQualityMap] = useState<Record<string, number>>({});
+  const [failedFrames, setFailedFrames] = useState<Record<string, boolean>>({});
 
-  const activeVideoId = HERO_VIDEO_IDS[videoIdx] || HERO_VIDEO_IDS[0];
-  const embedSrc = videoSoundOn
-    ? `https://www.youtube-nocookie.com/embed/${activeVideoId}?autoplay=1&mute=0&loop=1&playlist=${activeVideoId}&controls=1&modestbranding=1&rel=0&playsinline=1&iv_load_policy=3`
-    : `https://www.youtube-nocookie.com/embed/${activeVideoId}?autoplay=1&mute=1&loop=1&playlist=${activeVideoId}&controls=0&modestbranding=1&rel=0&playsinline=1&iv_load_policy=3`;
-
-  // Randomly rotate the silent preview clip every 18s while idle so visitors keep seeing fresh motion
+  // Smoothly crossfade between random frames with zero YouTube player UI
   useEffect(() => {
-    if (videoSoundOn) return;
     const id = window.setInterval(() => {
       setVideoIdx((prev) => pickDifferentRandomIndex(prev, HERO_VIDEO_IDS.length));
-    }, 18000);
+    }, 5200);
     return () => window.clearInterval(id);
-  }, [videoSoundOn]);
+  }, []);
+
+  const handleFrameError = (videoId: string) => {
+    const candidates = HERO_FRAME_CANDIDATES(videoId);
+    setFrameQualityMap((prev) => {
+      const currentLevel = prev[videoId] ?? 0;
+      if (currentLevel + 1 < candidates.length) {
+        return { ...prev, [videoId]: currentLevel + 1 };
+      }
+      setFailedFrames((failed) => ({ ...failed, [videoId]: true }));
+      return prev;
+    });
+  };
+
+  const allFramesFailed = HERO_VIDEO_IDS.every((id) => failedFrames[id]);
 
   const homeMeta = STATIC_PAGE_SEO['/'];
   usePageMeta(homeMeta.title, homeMeta.description, {
@@ -362,37 +374,40 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
         </div>
 
-        {/* Featured Randomly Rotating Clickable Video Showcase */}
-        <div className="ow-hero-visual" aria-label="Featured video chat showcase">
+        {/* Seamless Animated Live-Cam Preview (zero YouTube iframe or player chrome) */}
+        <div className="ow-hero-visual" aria-label="Live video chat preview">
           <div className="ow-preview-frame">
-            <div className="ow-preview-stage">
-              <div className={`ow-yt-cover ${isBlurred ? 'is-blurred' : ''}`}>
-                <iframe
-                  key={`${activeVideoId}-${videoSoundOn ? 'snd' : 'mute'}`}
-                  src={embedSrc}
-                  title={`Omeagle featured clip ${videoIdx + 1}`}
-                  className="ow-yt-iframe"
-                  allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-                  referrerPolicy="strict-origin-when-cross-origin"
-                  allowFullScreen
-                />
+            <button
+              type="button"
+              className="ow-preview-stage"
+              onClick={() => onStartChat('video')}
+              aria-label="Start random video chat with a stranger on Omeagle"
+            >
+              <div className="ow-stage-fallback" aria-hidden="true">
+                <SpinningGlobe size="lg" mood="idle" />
               </div>
 
-              {!videoSoundOn && (
-                <button
-                  type="button"
-                  className="ow-video-click-layer"
-                  onClick={() => onStartChat('video')}
-                  aria-label="Start random video chat with a stranger on Omeagle"
-                >
-                  <span className="ow-stage-play-ring" aria-hidden="true">
-                    <Play size={26} fill="currentColor" />
-                  </span>
-                  <div className="ow-stage-scrim">
-                    <span className="ow-stage-who">Meet someone new</span>
-                    <span className="ow-stage-hint">Click to start live chat</span>
-                  </div>
-                </button>
+              {!allFramesFailed && (
+                <div className={`ow-reel-layer ${isBlurred ? 'is-blurred' : ''}`} aria-hidden="true">
+                  {HERO_VIDEO_IDS.map((videoId, idx) => {
+                    if (failedFrames[videoId]) return null;
+                    const level = frameQualityMap[videoId] ?? 0;
+                    const src = HERO_FRAME_CANDIDATES(videoId)[level];
+                    const isActive = idx === videoIdx;
+                    return (
+                      <img
+                        key={videoId}
+                        src={src}
+                        alt=""
+                        loading={idx === 0 ? 'eager' : 'lazy'}
+                        decoding="async"
+                        referrerPolicy="no-referrer"
+                        onError={() => handleFrameError(videoId)}
+                        className={`ow-reel-frame ${isActive ? 'is-active' : ''} ow-reel-motion-${idx % 3}`}
+                      />
+                    );
+                  })}
+                </div>
               )}
 
               {isBlurred && (
@@ -402,46 +417,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 </div>
               )}
 
-              <div className="ow-video-top-controls">
-                <button
-                  type="button"
-                  className="ow-video-ctrl-btn"
-                  onClick={() => setVideoSoundOn(prev => !prev)}
-                  title={videoSoundOn ? 'Mute clip & enable quick-start' : 'Watch clip with sound'}
-                  aria-label={videoSoundOn ? 'Mute video' : 'Play video with sound'}
-                >
-                  {videoSoundOn ? <Volume2 size={15} /> : <VolumeX size={15} />}
-                </button>
-                <button
-                  type="button"
-                  className="ow-video-ctrl-btn"
-                  onClick={() => {
-                    setVideoSoundOn(false);
-                    setVideoIdx(prev => pickDifferentRandomIndex(prev, HERO_VIDEO_IDS.length));
-                  }}
-                  title="Shuffle to another featured clip"
-                  aria-label="Next random video clip"
-                >
-                  <Shuffle size={15} />
-                </button>
+              <div className="ow-stage-scrim">
+                <span className="ow-stage-who">Meet someone new</span>
+                <span className="ow-stage-hint">Tap to connect</span>
               </div>
-            </div>
+            </button>
 
             <div className="ow-preview-dock">
-              <div className="ow-video-picker-row" role="group" aria-label="Choose featured clip">
-                {HERO_VIDEO_IDS.map((id, idx) => (
-                  <button
-                    key={id}
-                    type="button"
-                    className={`ow-clip-dot ${idx === videoIdx ? 'is-active' : ''}`}
-                    onClick={() => setVideoIdx(idx)}
-                    aria-label={`Play featured clip ${idx + 1}`}
-                    aria-pressed={idx === videoIdx}
-                  >
-                    Clip {idx + 1}
-                  </button>
-                ))}
-              </div>
               <button
                 type="button"
                 className="ow-dock-cta"
@@ -965,101 +947,93 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           max-height: 460px;
           border-radius: var(--radius-lg);
           overflow: hidden;
+          padding: 0;
+          border: 0;
+          cursor: pointer;
+          text-align: left;
           background: linear-gradient(135deg, #1E3A8A 0%, #2563EB 48%, #EA580C 100%);
         }
 
-        .ow-yt-cover {
-          position: absolute;
-          inset: 0;
-          overflow: hidden;
-          transition: filter 0.25s ease, transform 0.25s ease;
+        .ow-preview-stage:focus-visible {
+          outline: 3px solid var(--brand-orange);
+          outline-offset: 2px;
         }
 
-        .ow-yt-cover.is-blurred {
-          filter: blur(24px);
+        .ow-stage-fallback {
+          position: absolute;
+          inset: 0;
+          z-index: 0;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          background:
+            radial-gradient(circle at 24% 22%, rgba(59, 130, 246, 0.45), transparent 56%),
+            radial-gradient(circle at 78% 80%, rgba(251, 146, 60, 0.4), transparent 58%),
+            linear-gradient(145deg, #0F172A, #1E3A8A 62%, #7C2D12);
+          pointer-events: none;
+        }
+
+        .ow-reel-layer {
+          position: absolute;
+          inset: 0;
+          z-index: 1;
+          overflow: hidden;
+          pointer-events: none;
+          transition: filter 0.25s ease, transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .ow-preview-stage:hover .ow-reel-layer:not(.is-blurred) {
+          transform: scale(1.03);
+        }
+
+        .ow-reel-layer.is-blurred {
+          filter: blur(26px);
           transform: scale(1.08);
         }
 
-        .ow-yt-iframe {
-          position: absolute;
-          top: 50%;
-          left: 50%;
-          width: 112%;
-          height: 112%;
-          transform: translate(-50%, -50%);
-          border: 0;
-          background: transparent;
-        }
-
-        .ow-video-click-layer {
+        .ow-reel-frame {
           position: absolute;
           inset: 0;
-          z-index: 3;
           width: 100%;
           height: 100%;
-          padding: 0;
-          border: 0;
-          background: linear-gradient(to top, rgba(2, 6, 23, 0.72) 0%, rgba(2, 6, 23, 0.08) 42%, rgba(2, 6, 23, 0.2) 100%);
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          justify-content: center;
-          cursor: pointer;
-          text-align: left;
+          object-fit: cover;
+          object-position: center;
+          opacity: 0;
+          transform: scale(1.14);
+          transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+          pointer-events: none;
+          user-select: none;
         }
 
-        .ow-video-click-layer:focus-visible {
-          outline: 3px solid var(--brand-orange);
-          outline-offset: -3px;
+        .ow-reel-frame.is-active {
+          opacity: 1;
         }
 
-        .ow-stage-play-ring {
-          width: 64px;
-          height: 64px;
-          border-radius: 999px;
-          background: linear-gradient(135deg, rgba(37, 99, 235, 0.92), rgba(234, 88, 12, 0.92));
-          color: #FFFFFF;
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          padding-left: 3px;
-          box-shadow: 0 10px 28px rgba(2, 6, 23, 0.45), 0 0 0 6px rgba(255, 255, 255, 0.16);
-          transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease;
+        .ow-reel-frame.is-active.ow-reel-motion-0 {
+          animation: owKenBurnsA 6.2s ease-out forwards;
         }
 
-        .ow-video-click-layer:hover .ow-stage-play-ring {
-          transform: scale(1.08);
-          box-shadow: 0 14px 34px rgba(2, 6, 23, 0.55), 0 0 0 10px rgba(251, 146, 60, 0.28);
+        .ow-reel-frame.is-active.ow-reel-motion-1 {
+          animation: owKenBurnsB 6.2s ease-out forwards;
         }
 
-        .ow-video-top-controls {
-          position: absolute;
-          top: 0.7rem;
-          right: 0.7rem;
-          z-index: 5;
-          display: flex;
-          gap: 0.4rem;
+        .ow-reel-frame.is-active.ow-reel-motion-2 {
+          animation: owKenBurnsC 6.2s ease-out forwards;
         }
 
-        .ow-video-ctrl-btn {
-          width: 34px;
-          height: 34px;
-          border-radius: 999px;
-          background: rgba(15, 23, 42, 0.72);
-          border: 1px solid rgba(255, 255, 255, 0.24);
-          color: #FFFFFF;
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          backdrop-filter: blur(8px);
-          -webkit-backdrop-filter: blur(8px);
-          transition: background-color 0.15s ease, transform 0.14s ease;
+        @keyframes owKenBurnsA {
+          from { transform: scale(1.14) translate3d(-1.5%, 0%, 0); }
+          to { transform: scale(1.22) translate3d(1.5%, -1.5%, 0); }
         }
 
-        .ow-video-ctrl-btn:hover {
-          background: var(--brand-orange);
-          border-color: var(--brand-orange);
-          transform: scale(1.06);
+        @keyframes owKenBurnsB {
+          from { transform: scale(1.16) translate3d(1.5%, 1%, 0); }
+          to { transform: scale(1.24) translate3d(-1.2%, -1%, 0); }
+        }
+
+        @keyframes owKenBurnsC {
+          from { transform: scale(1.15) translate3d(0%, -1.5%, 0); }
+          to { transform: scale(1.23) translate3d(-1%, 1.2%, 0); }
         }
 
         .ow-blur-notice {
@@ -1082,12 +1056,15 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         .ow-stage-scrim {
           position: absolute;
           inset: auto 0 0 0;
-          padding: 1.5rem 1rem 0.85rem;
+          z-index: 3;
+          padding: 2.5rem 1rem 0.9rem;
+          background: linear-gradient(to top, rgba(2, 6, 23, 0.78), rgba(2, 6, 23, 0.18) 62%, transparent);
           display: flex;
           align-items: flex-end;
           justify-content: space-between;
           gap: 0.75rem;
           color: #FFFFFF;
+          pointer-events: none;
         }
 
         .ow-stage-who {
@@ -1107,42 +1084,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           display: flex;
           flex-direction: column;
           align-items: center;
-          gap: 0.55rem;
+          gap: 0.45rem;
           padding: 0.15rem 0.15rem 0.25rem;
-        }
-
-        .ow-video-picker-row {
-          display: grid;
-          grid-template-columns: repeat(3, minmax(0, 1fr));
-          gap: 0.4rem;
-          width: 100%;
-        }
-
-        .ow-clip-dot {
-          min-height: 32px;
-          padding: 0.25rem 0.5rem;
-          border-radius: var(--radius-sm);
-          background: var(--bg-surface-secondary);
-          border: 1px solid var(--border-color);
-          color: var(--text-secondary);
-          font-size: 0.78rem;
-          font-weight: 700;
-          transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
-        }
-
-        .ow-clip-dot:hover {
-          border-color: var(--brand-orange);
-          color: var(--brand-orange);
-        }
-
-        .ow-clip-dot.is-active {
-          background: var(--brand-orange-light);
-          border-color: var(--brand-orange);
-          color: var(--brand-orange-hover);
-        }
-
-        [data-theme='dark'] .ow-clip-dot.is-active {
-          color: #FB923C;
         }
 
         .ow-dock-cta {
@@ -1193,12 +1136,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         }
 
         @media (prefers-reduced-motion: reduce) {
-          .ow-stage-play-ring,
+          .ow-reel-layer,
+          .ow-reel-frame,
           .ow-dock-cta,
           .ow-btn-primary::after,
           .ow-dock-cta::after {
             transition: none;
           }
+          .ow-reel-frame.is-active,
           .ow-kicker-globe,
           .ow-hero-visual::before,
           .ow-hero-visual::after {
@@ -1396,10 +1341,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             aspect-ratio: 16 / 10;
             min-height: 196px;
             max-height: 300px;
-          }
-          .ow-stage-play-ring {
-            width: 54px;
-            height: 54px;
           }
           .ow-cta-row {
             flex-direction: column;

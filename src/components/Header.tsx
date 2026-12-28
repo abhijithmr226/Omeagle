@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { createPortal } from 'react-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Moon,
   Sun,
@@ -14,6 +15,11 @@ import {
   User,
   FileText,
   Lock,
+  Video,
+  Users,
+  Compass,
+  Clock,
+  Heart,
 } from 'lucide-react';
 import { BrandMark } from './BrandMark';
 import { lockBodyScroll } from '../lib/scrollLock';
@@ -57,7 +63,12 @@ export const Header: React.FC<HeaderProps> = ({
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
   const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [location.pathname]);
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
@@ -73,6 +84,7 @@ export const Header: React.FC<HeaderProps> = ({
   }, [mobileMenuOpen]);
 
   return (
+    <>
     <header className="ow-site-header">
       <div className="ow-header-container">
         {/* Zone 1: Menu (mobile/tablet) + Symbol-only Brand Mark & single clean wordmark */}
@@ -144,83 +156,109 @@ export const Header: React.FC<HeaderProps> = ({
           )}
         </div>
       </div>
+    </header>
 
-      {mobileMenuOpen && (
-        <div className="ow-mobile-backdrop" onClick={() => setMobileMenuOpen(false)} />
-      )}
+      {typeof document !== 'undefined' && createPortal(
+        <>
+          {mobileMenuOpen && (
+            <div className="ow-mobile-backdrop" onClick={() => setMobileMenuOpen(false)} />
+          )}
 
-      {/* Slide-out Mobile Drawer focused strictly on secondary destinations & language hubs */}
-      <aside
-        className={`ow-mobile-drawer ${mobileMenuOpen ? 'open' : ''}`}
-        ref={menuRef}
-        aria-label="More navigation options"
-        aria-hidden={!mobileMenuOpen}
-      >
-        <div className="ow-drawer-header">
-          <div className="ow-drawer-brand">
-            <BrandMark size={24} />
-            <span className="ow-drawer-title">More</span>
-          </div>
-          <button
-            type="button"
-            className="ow-header-icon-btn"
-            onClick={() => setMobileMenuOpen(false)}
-            aria-label="Close menu"
+          {/* Slide-out Mobile Drawer (portaled to body so header backdrop-filter never clips it) */}
+          <aside
+            className={`ow-mobile-drawer ${mobileMenuOpen ? 'open' : ''}`}
+            ref={menuRef}
+            aria-label="Mobile navigation menu"
+            aria-hidden={!mobileMenuOpen}
           >
-            <X size={18} />
-          </button>
-        </div>
-
-        <div className="ow-drawer-body">
-          {onOpenProfile && (
-            <button type="button" className="ow-drawer-item" onClick={() => { setMobileMenuOpen(false); onOpenProfile(); }}>
-              <User size={18} /> <span>Profile ({profile?.displayName || 'Guest'})</span>
-            </button>
-          )}
-          {onOpenSettings && (
-            <button type="button" className="ow-drawer-item" onClick={() => { setMobileMenuOpen(false); onOpenSettings(); }}>
-              <Settings size={18} /> <span>Camera &amp; Mic Settings</span>
-            </button>
-          )}
-
-          <div className="ow-drawer-sep" />
-          <div className="ow-drawer-section-label">
-            <Globe size={14} /> <span>Regional Language Hubs</span>
-          </div>
-          <div className="ow-drawer-lang-grid">
-            {LANGUAGE_LINKS.map(lang => (
+            <div className="ow-drawer-header">
+              <div className="ow-drawer-brand">
+                <BrandMark size={26} />
+                <span className="ow-drawer-title">
+                  <span className="ow-logo-blue">Om</span>
+                  <span className="ow-logo-orange">eagle</span>
+                </span>
+              </div>
               <button
-                key={lang.path}
                 type="button"
-                className="ow-drawer-lang-btn"
-                onClick={() => { navigate(lang.path); setMobileMenuOpen(false); }}
+                className="ow-header-icon-btn"
+                onClick={() => setMobileMenuOpen(false)}
+                aria-label="Close menu"
               >
-                {lang.label}
+                <X size={20} />
               </button>
-            ))}
-          </div>
+            </div>
 
-          <div className="ow-drawer-sep" />
-          <button type="button" className="ow-drawer-item" onClick={() => { navigate('/safety'); setMobileMenuOpen(false); }}>
-            <Shield size={18} /> <span>Safety Center</span>
-          </button>
-          <button type="button" className="ow-drawer-item" onClick={() => { navigate('/blog'); setMobileMenuOpen(false); }}>
-            <BookOpen size={18} /> <span>Guides &amp; Tips</span>
-          </button>
-          <button type="button" className="ow-drawer-item" onClick={() => { navigate('/about'); setMobileMenuOpen(false); }}>
-            <Info size={18} /> <span>About</span>
-          </button>
-          <button type="button" className="ow-drawer-item" onClick={() => { navigate('/contact'); setMobileMenuOpen(false); }}>
-            <Mail size={18} /> <span>Contact</span>
-          </button>
-          <button type="button" className="ow-drawer-item" onClick={() => { navigate('/privacy'); setMobileMenuOpen(false); }}>
-            <Lock size={18} /> <span>Privacy Policy</span>
-          </button>
-          <button type="button" className="ow-drawer-item" onClick={() => { navigate('/terms'); setMobileMenuOpen(false); }}>
-            <FileText size={18} /> <span>Terms of Service</span>
-          </button>
-        </div>
-      </aside>
+            <div className="ow-drawer-body">
+              <button type="button" className="ow-drawer-item" onClick={() => { setMobileMenuOpen(false); navigate('/'); }}>
+                <Video size={18} /> <span>Live Match</span>
+              </button>
+              <button type="button" className="ow-drawer-item" onClick={() => { setMobileMenuOpen(false); navigate('/lounge'); }}>
+                <Users size={18} /> <span>Lounge</span>
+              </button>
+              <button type="button" className="ow-drawer-item" onClick={() => { setMobileMenuOpen(false); navigate('/discover'); }}>
+                <Compass size={18} /> <span>Discover</span>
+              </button>
+              <button type="button" className="ow-drawer-item" onClick={() => { setMobileMenuOpen(false); navigate('/history'); }}>
+                <Clock size={18} /> <span>History</span>
+              </button>
+              <button type="button" className="ow-drawer-item" onClick={() => { setMobileMenuOpen(false); navigate('/friends'); }}>
+                <Heart size={18} /> <span>Friends</span>
+              </button>
+
+              <div className="ow-drawer-sep" />
+              {onOpenProfile && (
+                <button type="button" className="ow-drawer-item" onClick={() => { setMobileMenuOpen(false); onOpenProfile(); }}>
+                  <User size={18} /> <span>Profile ({profile?.displayName || 'Guest'})</span>
+                </button>
+              )}
+              {onOpenSettings && (
+                <button type="button" className="ow-drawer-item" onClick={() => { setMobileMenuOpen(false); onOpenSettings(); }}>
+                  <Settings size={18} /> <span>Camera &amp; Mic Settings</span>
+                </button>
+              )}
+
+              <div className="ow-drawer-sep" />
+              <div className="ow-drawer-section-label">
+                <Globe size={14} /> <span>Regional Language Hubs</span>
+              </div>
+              <div className="ow-drawer-lang-grid">
+                {LANGUAGE_LINKS.map(lang => (
+                  <button
+                    key={lang.path}
+                    type="button"
+                    className="ow-drawer-lang-btn"
+                    onClick={() => { navigate(lang.path); setMobileMenuOpen(false); }}
+                  >
+                    {lang.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="ow-drawer-sep" />
+              <button type="button" className="ow-drawer-item" onClick={() => { navigate('/safety'); setMobileMenuOpen(false); }}>
+                <Shield size={18} /> <span>Safety Center</span>
+              </button>
+              <button type="button" className="ow-drawer-item" onClick={() => { navigate('/blog'); setMobileMenuOpen(false); }}>
+                <BookOpen size={18} /> <span>Guides &amp; Tips</span>
+              </button>
+              <button type="button" className="ow-drawer-item" onClick={() => { navigate('/about'); setMobileMenuOpen(false); }}>
+                <Info size={18} /> <span>About</span>
+              </button>
+              <button type="button" className="ow-drawer-item" onClick={() => { navigate('/contact'); setMobileMenuOpen(false); }}>
+                <Mail size={18} /> <span>Contact</span>
+              </button>
+              <button type="button" className="ow-drawer-item" onClick={() => { navigate('/privacy'); setMobileMenuOpen(false); }}>
+                <Lock size={18} /> <span>Privacy Policy</span>
+              </button>
+              <button type="button" className="ow-drawer-item" onClick={() => { navigate('/terms'); setMobileMenuOpen(false); }}>
+                <FileText size={18} /> <span>Terms of Service</span>
+              </button>
+            </div>
+          </aside>
+        </>,
+        document.body
+      )}
 
       <style>{`
         .ow-site-header {
@@ -383,10 +421,10 @@ export const Header: React.FC<HeaderProps> = ({
         .ow-mobile-backdrop {
           position: fixed;
           inset: 0;
-          background: rgba(2, 6, 23, 0.55);
+          background: rgba(2, 6, 23, 0.58);
           backdrop-filter: blur(4px);
           -webkit-backdrop-filter: blur(4px);
-          z-index: 290;
+          z-index: 1190;
         }
 
         .ow-mobile-drawer {
@@ -395,10 +433,12 @@ export const Header: React.FC<HeaderProps> = ({
           bottom: 0;
           left: 0;
           width: min(86vw, 340px);
+          height: 100vh;
+          height: 100dvh;
           background: var(--bg-surface);
           border-right: 1px solid var(--border-color);
           box-shadow: var(--shadow-xl);
-          z-index: 300;
+          z-index: 1200;
           transform: translateX(-105%);
           transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
           display: flex;
@@ -407,11 +447,13 @@ export const Header: React.FC<HeaderProps> = ({
           padding-bottom: var(--safe-bottom);
           padding-left: var(--safe-left);
           visibility: hidden;
+          pointer-events: none;
         }
 
         .ow-mobile-drawer.open {
           transform: translateX(0);
           visibility: visible;
+          pointer-events: auto;
         }
 
         .ow-drawer-header {
@@ -545,6 +587,6 @@ export const Header: React.FC<HeaderProps> = ({
           }
         }
       `}</style>
-    </header>
+    </>
   );
 };
